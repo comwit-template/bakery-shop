@@ -1321,6 +1321,14 @@ a.bh-wordmark {
   padding: 32px;
 }
 
+/* 뒤로 가기 막대. 내려도 본문 글자가 비치지 않게 바탕을 채운다. */
+[data-slot="app-bar"] {
+  background: var(--background);
+}
+[data-slot="app-bar"] > .glass-fade {
+  display: none;
+}
+
 /* Give sticky actions a full-height parent even on a short product.
    The action row owns the bottom inset and reserves its own space in flow. */
 .shop-product-screen:has(.shop-buy-bar) {
@@ -1674,7 +1682,7 @@ a.bh-wordmark {
     clip-path: inset(50%);
   }
   .bh-builder-box {
-    top: calc(52px + env(safe-area-inset-top));
+    top: calc(var(--appbar-height) + env(safe-area-inset-top));
     z-index: 5;
     gap: 10px;
     padding: 12px 16px;
@@ -1728,10 +1736,10 @@ a.bh-wordmark {
     gap: 36px;
     margin-top: 36px;
     padding-top: 30px;
-    scroll-margin-top: 372px;
+    scroll-margin-top: 384px;
   }
   .bh-finish section {
-    scroll-margin-top: 392px;
+    scroll-margin-top: 400px;
   }
   .bh-finish section {
     min-width: 0;

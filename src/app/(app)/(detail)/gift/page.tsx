@@ -14,6 +14,8 @@ export default function Page() {
   return (
     <DetailScreen
       fallback="/"
+      // 상자 그림이 막대 바로 아래에 붙어 있어 막대를 숨기지 않는다.
+      appBarBehavior="pinned"
       title={storefrontText.pages.gift}
       className="shop-product-screen"
     >
