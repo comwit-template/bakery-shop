@@ -65,66 +65,69 @@ it("has every picture file and stays inside the limits of the admin form", () =>
     expect(productDetailSchema.parse(detail)).toEqual(detail);
 });
 
-it("gives every pastry its pairs, facts and a box picture", async () => {
+it("gives every product its pairs, facts and detail photos", async () => {
   const slugs = products.map((product) => product.slug);
   for (const product of products) {
     for (const slug of product.detail.pairs) {
       expect(slugs).toContain(slug);
       expect(slug).not.toBe(product.slug);
     }
-    if (product.skus[0].slots) continue;
-    const names = product.detail.facts.map((fact) => fact.name);
-    expect(names, product.name).toEqual(
-      expect.arrayContaining([
-        "맛",
-        "중량",
-        "보관 방법",
-        "소비기한",
-        "알레르기 유발 재료",
-      ]),
-    );
-    expect(product.detail.scenes.length).toBeGreaterThan(1);
+    expect(product.detail.facts.length, product.name).toBeGreaterThan(0);
+    expect(product.detail.scenes.length, product.name).toBeGreaterThan(0);
   }
+  // 상자와 상자에 담을 과자는 둘 다 있거나 둘 다 없어야 한다.
   const { boxes, pieces } = await sampleGift.find();
-  expect(boxes.map((box) => box.slots)).toEqual([4, 6, 9]);
+  expect(boxes.length > 0).toBe(pieces.length > 0);
   // 사진이 있는 진열은 PC 에서 세 개씩 두 줄이다.
   for (const section of home.collections)
     if (section.image) expect(section.products).toHaveLength(6);
-  expect(pieces).toHaveLength(16);
 });
 
-it("fills a box in the browser and keeps it the same in the order", async () => {
-  const { settings, today, boxes, pieces } = await sampleGift.find();
-  const { first } = arrivalRange(settings, today)!;
-  const box = {
-    skuId: boxes[0].skuId,
-    pieces: [0, 1, 0, 1].map((index) => pieces[index].skuId),
-    message: "고마워요",
-    quantity: 2,
-  };
-  await expect(sampleCart.saveBox({ ...box, arriveOn: today })).rejects.toThrow(
-    "오늘",
-  );
-  await expect(
-    sampleCart.saveBox({ ...box, pieces: [], arriveOn: first }),
-  ).rejects.toThrow("채워");
-  await sampleCart.saveBox({ ...box, arriveOn: first });
-  await expect(
-    sampleCart.setQuantity(pieces[0].skuId, pieces[0].available - 3),
-  ).rejects.toThrow("까지 담을 수 있어요");
-  await sampleCart.setQuantity(pieces[0].skuId, 1);
-  const cart = await sampleCart.find();
-  expect(cart.boxes[0].unitPrice).toBe(
-    boxes[0].price + (pieces[0].price + pieces[1].price) * 2,
-  );
-  const order = await sampleOrders.find(await sampleOrders.place());
-  expect(order).toMatchObject({ total: cart.total, arriveOn: first });
-  expect(order.boxes[0].pieces).toEqual(cart.boxes[0].pieces);
-  expect(
-    order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0),
-  ).toBe(cart.subtotal);
-  expect((await sampleCart.find()).boxes).toEqual([]);
-});
+const sellsBoxes = products.some((p) => p.skus.some((sku) => sku.slots));
+it.skipIf(!sellsBoxes)(
+  "fills a box in the browser and keeps it the same in the order",
+  async () => {
+    const { settings, today, boxes, pieces } = await sampleGift.find();
+    const { first } = arrivalRange(settings, today)!;
+    const box = {
+      skuId: boxes[0].skuId,
+      pieces: Array.from(
+        { length: boxes[0].slots },
+        (_, index) => pieces[index % 2].skuId,
+      ),
+      message: "고마워요",
+      quantity: 2,
+    };
+    await expect(
+      sampleCart.saveBox({ ...box, arriveOn: today }),
+    ).rejects.toThrow("오늘");
+    await expect(
+      sampleCart.saveBox({ ...box, pieces: [], arriveOn: first }),
+    ).rejects.toThrow("채워");
+    await sampleCart.saveBox({ ...box, arriveOn: first });
+    await expect(
+      sampleCart.setQuantity(pieces[0].skuId, pieces[0].available - 3),
+    ).rejects.toThrow("까지 담을 수 있어요");
+    await sampleCart.setQuantity(pieces[0].skuId, 1);
+    const cart = await sampleCart.find();
+    expect(cart.boxes[0].unitPrice).toBe(
+      box.pieces.reduce(
+        (sum, id) => sum + pieces.find((piece) => piece.skuId === id)!.price,
+        boxes[0].price,
+      ),
+    );
+    const order = await sampleOrders.find(await sampleOrders.place());
+    expect(order).toMatchObject({ total: cart.total, arriveOn: first });
+    expect(order.boxes[0].pieces).toEqual(cart.boxes[0].pieces);
+    expect(
+      order.items.reduce(
+        (sum, item) => sum + item.unitPrice * item.quantity,
+        0,
+      ),
+    ).toBe(cart.subtotal);
+    expect((await sampleCart.find()).boxes).toEqual([]);
+  },
+);
 
 it("filters by category and searches names without spaces", async () => {
   const find = async (search: string, categoryId?: string) =>
@@ -174,7 +177,13 @@ it.each([
 
 it("shows the same setup message in the admin guide, README and AGENTS", () => {
   for (const file of ["README.md", "AGENTS.md"]) {
-    const text = readFileSync(file, "utf8").replaceAll(/\n\s*>? ?/g, " ");
+    // 인용 표시와 들여쓰기만 떼고 줄까지 비교한다.
+    const text = readFileSync(file, "utf8").replaceAll(/^ *> ?/gm, "");
     expect(text, file).toContain(SETUP_PROMPT);
   }
+  // 작업 화면의 입력칸에 그대로 들어간다. 채울 빈칸이 줄마다 하나씩 있어야 한다.
+  expect(SETUP_PROMPT.length).toBeLessThanOrEqual(1000);
+  const blanks = SETUP_PROMPT.split("\n").filter((line) => line.endsWith(":"));
+  expect(blanks.length).toBeGreaterThanOrEqual(5);
+  expect(blanks.length).toBeLessThanOrEqual(8);
 });

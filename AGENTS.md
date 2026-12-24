@@ -40,16 +40,28 @@ resource IDs or `DATABASE_URL`. Do not start the dev server during setup.
   message below (`src/lib/setup-prompt.ts`). Keep the three copies identical.
 - **Tell a new owner where they are.** When a conversation starts without a clear task,
   or after the first request is done, say once in two short sentences that the shop is
-  running on samples with no database or photo storage yet, and give this message to copy:
+  running on samples with no database or photo storage yet, and give this message to
+  copy and fill in:
 
-  > 지금은 견본으로 열려 있는 구움과자 선물 쇼핑몰이야. 데이터베이스와 사진 저장소를 연결하고,
-  > 견본 과자와 상세페이지, 선물 상자, 홈 배너와 진열, 쉬는 날과 준비 일수를 관리자로 그대로 옮겨 줘.
-  > 관리자 계정과 가게 정보는 나한테 물어보고, 다 되면 실제 상점으로 바꿔서 배포해 줘.
+  > 이 사이트를 우리 가게에 맞게 바꿔 줘.
+  >
+  > 상호:
+  > 하는 일:
+  > 전화번호와 이메일:
+  > 주소와 영업시간:
+  > 대표 상품과 가격:
+  > 선물 상자 크기와 상자 가격:
+  > 쉬는 날과 준비에 걸리는 날:
+  > 원하는 색이나 분위기:
+  >
+  > 빈칸은 나한테 물어봐 줘. 견본으로 들어 있는 이름, 글, 사진, 상품을 이 정보에 맞게 전부 맞춰 줘. 다 되면 데이터베이스와 사진 저장소를 연결해 관리자에서 고칠 수 있게 하고, 실제로 주문을 받게 바꿔서 배포해 줘.
 
   Do not repeat it in the same conversation, and skip it once `NEXT_PUBLIC_SHOP_MODE=live`.
-- "DB 연동해줘", "스토리지 연동해줘", the message above, or a request to edit products in the
-  admin, start selling or take orders all mean the whole `open-shop` skill: connect both,
-  copy this sample with `pnpm seed:catalog`, prepare the admin, switch and publish.
+- That message, filled in or not, means the whole `open-shop` skill: check what was given,
+  ask for the blanks once, fit the shop to the business, connect both resources, copy the
+  shop with `pnpm seed:catalog`, prepare the admin, switch and publish.
+- "DB 연동해줘", "스토리지 연동해줘", or a request to edit products in the admin, start
+  selling or take orders mean the same skill from its connect step, with the sample as it is.
 - Never add a second sample path or connect sample orders to payment.
 
 ## Gift boxes

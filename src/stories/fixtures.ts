@@ -1,4 +1,5 @@
 import {
+  boxName,
   emptyProductDetail,
   formatMoney,
   formatPriceRange,
@@ -186,25 +187,23 @@ export const sampleStore = {
   gift: sampleData.gift,
   cart: {},
 };
-/** 선물 상자가 들어간 견본 주문. */
+/** 선물 상자가 들어간 견본 주문. 견본 상품이 바뀌어도 있는 것으로 채운다. */
 export const giftOrder: OrderView = (() => {
-  const find = (id: string) =>
-    sampleData.products.find((item) => item.id === id)!;
-  const pieces = [
-    "financier-butter",
-    "madeleine-lemon",
-    "canele-vanilla",
-    "cookie-saltbutter",
-    "financier-fig",
-    "madeleine-choco",
-  ].map(find);
-  const box = find("gift-box").skus[1];
-  const cookie = find("cookie-choco");
+  const { products } = sampleData;
+  const gift = products.find((item) => item.skus.some((sku) => sku.slots));
+  const boxable = products.filter((item) => item.boxImage);
+  if (!gift || !boxable.length) return order;
+  const box = gift.skus.at(1) ?? gift.skus[0];
+  const pieces = Array.from(
+    { length: box.slots },
+    (_, index) => boxable[index % boxable.length],
+  );
+  const loose = boxable.at(6) ?? boxable[0];
   const unitPrice = pieces.reduce(
     (sum, piece) => sum + piece.skus[0].price,
     box.price,
   );
-  const total = unitPrice * 2 + cookie.skus[0].price * 4;
+  const total = unitPrice * 2 + loose.skus[0].price * 4;
   const line = (
     item: ProductView,
     sku: ProductView["skus"][number],
@@ -235,7 +234,7 @@ export const giftOrder: OrderView = (() => {
       {
         id: "gift-box-line",
         skuId: box.id,
-        name: "6구 상자",
+        name: boxName(box),
         slots: box.slots,
         pieces: pieces.map((piece) => ({
           skuId: piece.skus[0].id,
@@ -249,9 +248,16 @@ export const giftOrder: OrderView = (() => {
       },
     ],
     items: [
-      line(find("gift-box"), box, 2, "gift-box-line"),
-      ...pieces.map((piece) => line(piece, piece.skus[0], 2, "gift-box-line")),
-      line(cookie, cookie.skus[0], 4, null),
+      line(gift, box, 2, "gift-box-line"),
+      ...[...new Set(pieces)].map((piece) =>
+        line(
+          piece,
+          piece.skus[0],
+          pieces.filter((item) => item === piece).length * 2,
+          "gift-box-line",
+        ),
+      ),
+      line(loose, loose.skus[0], 4, null),
     ],
     payment: {
       ...payment,

@@ -60,13 +60,15 @@ export const GiftBoxes: Story = {
   play: async ({ canvasElement }) => {
     const dialog = await openOrder(canvasElement);
     await waitFor(() =>
-      expect(dialog.getByText("새해 복 많이 받으세요.")).toBeVisible(),
+      expect(dialog.getByText(giftOrder.boxes[0].message)).toBeVisible(),
     );
     await expect(dialog.getByText("1월 5일 화요일 도착 희망")).toBeVisible();
     // 상자는 한 줄로 환불하고, 서버에는 상자와 과자 줄이 함께 간다.
     await userEvent.click(dialog.getByRole("button", { name: "환불" }));
     await userEvent.click(
-      dialog.getByRole("button", { name: "6구 상자 환불 수량 늘리기" }),
+      dialog.getByRole("button", {
+        name: `${giftOrder.boxes[0].name} 환불 수량 늘리기`,
+      }),
     );
     await userEvent.type(
       dialog.getByRole("textbox", { name: "환불 사유" }),
@@ -85,7 +87,10 @@ export const GiftBoxes: Story = {
         expect.objectContaining({
           items: giftOrder.items
             .filter((item) => item.boxId)
-            .map((item) => ({ orderItemId: item.id, quantity: 1 })),
+            .map((item) => ({
+              orderItemId: item.id,
+              quantity: item.quantity / giftOrder.boxes[0].quantity,
+            })),
         }),
       ),
     );
