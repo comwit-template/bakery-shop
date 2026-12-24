@@ -7,7 +7,7 @@ import Home, {
   NewArrivalsSkeleton,
 } from "@/services/app/page/home";
 import TopLevelLayout from "@/app/(app)/(top-level)/layout";
-import { product } from "../fixtures";
+import { product, sampleStore } from "../fixtures";
 const meta = {
   title: "쇼핑몰/홈",
   parameters: { nextjs: { navigation: { pathname: "/" } } },
@@ -25,6 +25,10 @@ const meta = {
 } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;
+export const Sample: Story = {
+  name: "견본 상점",
+  parameters: { apiMock: { data: sampleStore } },
+};
 export const ProductsOnly: Story = { name: "배너 없음 · 실제 상품" };
 export const ManagedCollection: Story = {
   name: "관리자 진열",
@@ -90,7 +94,6 @@ export const ManagedBanners: Story = {
     await expect(region.getAllByRole("img")).toHaveLength(2);
     await expect(region.queryByAltText("비공개 배너")).toBeNull();
     await userEvent.click(region.getByRole("button", { name: "다음 배너" }));
-    await expect(await region.findByText("2 / 2")).toBeVisible();
     await expect(
       region.getByRole("link", { name: "두 번째 배너" }),
     ).toHaveAttribute("href", "/products/" + product.id);

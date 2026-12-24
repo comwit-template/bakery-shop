@@ -5,6 +5,9 @@ import {
   formatPriceRange,
   formatOptions,
   formatOrderNumber,
+  productDetailSchema,
+  type CategoryView,
+  type GiftPieceView,
   type ProductView,
   type SkuView,
   type OrderSummary,
@@ -14,7 +17,13 @@ import {
   type SkuOption,
 } from "@/lib/commerce";
 import type { ImageAsset } from "@/lib/image";
-import type { products, skus, orders, payments } from "@/server/db/schema";
+import type {
+  categories,
+  products,
+  skus,
+  orders,
+  payments,
+} from "@/server/db/schema";
 import type { orderRepository } from "@/server/repository";
 
 const labels: Record<string, string> = {
@@ -69,12 +78,24 @@ export function presentSku(sku: typeof skus.$inferSelect): SkuView {
     optionLabel: optionsLabel(sku.options),
     price: sku.price,
     priceLabel: formatMoney(sku.price),
+    slots: sku.slots,
     onHand: sku.onHand,
     reserved: sku.reserved,
     available: sku.onHand - sku.reserved,
     active: sku.active,
   };
 }
+export const presentCategory = ({
+  id,
+  name,
+  slug,
+  image,
+}: typeof categories.$inferSelect): CategoryView => ({
+  id,
+  name,
+  slug,
+  image: image ? JSON.parse(image) : null,
+});
 export function presentProduct(
   product: typeof products.$inferSelect & {
     skus: (typeof skus.$inferSelect)[];
@@ -89,6 +110,8 @@ export function presentProduct(
     status: product.status,
     statusLabel: statusLabel(product.status),
     images: JSON.parse(product.images),
+    detail: productDetailSchema.parse(JSON.parse(product.detail)),
+    boxImage: product.boxImage ? JSON.parse(product.boxImage) : null,
     skus: product.skus.map(presentSku),
     priceLabel: formatPriceRange(product.skus.map((sku) => sku.price)),
     createdLabel: kstCompactDateTime(product.createdAt),
@@ -108,6 +131,7 @@ export function presentOrder(order: typeof orders.$inferSelect): OrderSummary {
     fulfillmentLabel: statusLabel(order.fulfillmentStatus),
     total: order.total,
     totalLabel: formatMoney(order.total),
+    arriveOn: order.arriveOn,
     createdLabel: kstCompactDateTime(order.createdAt),
     expiresLabel: kstCompactDateTime(order.expiresAt),
   };
@@ -157,6 +181,18 @@ export function presentOrderDetail(
       refundedQuantity: i.refundedQuantity,
       refundableQuantity: i.quantity - i.refundedQuantity,
       image: i.image ? (JSON.parse(i.image) as ImageAsset) : null,
+      boxId: i.boxId,
+    })),
+    boxes: order.boxes.map((box) => ({
+      id: box.id,
+      skuId: box.skuId,
+      name: box.name,
+      slots: box.slots,
+      pieces: JSON.parse(box.pieces) as GiftPieceView[],
+      message: box.message,
+      quantity: box.quantity,
+      unitPrice: box.unitPrice,
+      priceLabel: formatMoney(box.unitPrice),
     })),
     payment: order.payment ? presentPayment(order.payment) : null,
     refunds: order.refunds.map((r) => ({

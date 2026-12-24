@@ -29,7 +29,13 @@ vi.mock("@/services/app/state/user", () => ({
 }));
 vi.mock("@/services/app/state/cart", () => ({ useCart: () => ({}) }));
 vi.mock("@/services/app/state/catalog", () => ({
-  useCatalog: () => ({ data: { name: "Store" }, detail: { data: product } }),
+  useCatalog: () => ({
+    data: { name: "Store", categories: [] },
+    detail: { data: product },
+  }),
+}));
+vi.mock("@/services/app/state/gift", () => ({
+  useGift: () => ({ choices: {}, actions: {} }),
 }));
 
 function renderGroup(
@@ -60,29 +66,28 @@ it("moves the store header with the tab group and leaves a single reveal bar on 
   viewport.isMobile = true;
   const tabs = renderGroup(TopLevelLayout, "list");
   expect(tabs).not.toContain('data-slot="app-shell-top"');
-  expect(tabs).toMatch(
-    /tab-shell-top.*shop-header.*tab-shell-pages.*bottom-nav/,
-  );
+  expect(tabs).toMatch(/tab-shell-top.*bh-header.*tab-shell-pages.*bottom-nav/);
   for (const html of [
     detail(),
     renderGroup(EntryLayout, "login"),
     renderGroup(CheckoutLayout, "order"),
   ]) {
-    expect(html).not.toContain("shop-header");
+    expect(html).not.toContain("bh-header");
     expect(html).not.toContain('data-slot="bottom-nav"');
   }
   const html = detail();
   expect(html.match(/data-slot="app-bar"/g)).toHaveLength(1);
   expect(html).toContain('data-behavior="reveal"');
-  expect(html).toMatch(/<\/section><div class="shop-buy-bar">/);
-  expect(html).toContain("옵션 선택");
+  // 구매 바는 상세 본문의 맨 끝에 있어야 화면 아래에 붙는다.
+  expect(html).toMatch(/<div class="shop-buy-bar">.*?<\/div><\/main>/);
+  expect(html).toContain("29,000원 담기");
 });
 
 it("keeps desktop navigation and inline purchase options without mobile controls", () => {
   viewport.isMobile = false;
   const html = detail();
   expect(html).toContain('aria-label="쇼핑 메뉴"');
-  expect(html).toContain('class="shop-options"');
+  expect(html).toContain('class="bh-options"');
   expect(html).not.toContain('class="shop-buy-bar"');
   expect(html).not.toContain('data-slot="app-bar"');
   expect(renderGroup(TopLevelLayout, "products")).not.toContain(

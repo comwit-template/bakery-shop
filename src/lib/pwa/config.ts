@@ -1,9 +1,11 @@
+import { shopInfo } from "@/lib/shop-info";
+
 // Shared by manifest, metadata and install banner.
 export const PWA_CONFIG = {
-  name: "Shop",
-  shortName: "Shop",
-  description: "",
+  name: shopInfo.name,
+  shortName: shopInfo.name,
+  description: shopInfo.description,
   startUrl: "/",
   backgroundColor: "#ffffff",
-  themeColor: "#ffffff",
+  themeColor: "#ffeaa8",
 } as const;

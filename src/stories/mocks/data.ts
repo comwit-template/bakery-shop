@@ -1,7 +1,10 @@
 import { emptyStorefront, type StorefrontInput } from "@/lib/storefront";
 import { kstCompactDateTime } from "@/lib/kst";
+import { defaultGiftSettings } from "@/lib/commerce";
 import type {
+  CartBoxInput,
   CategoryView,
+  GiftSettings,
   MovementView,
   NotificationView,
   ProductView,
@@ -31,6 +34,9 @@ export type MockData = {
   notifications: NotificationView[];
   movements: Record<string, MovementView[]>;
   cart: Record<string, number>;
+  boxes: (Omit<CartBoxInput, "arriveOn" | "id"> & { id: string })[];
+  arriveOn: string | null;
+  gift: GiftSettings;
   settings: SettingsView;
   dashboard: DashboardView;
   appUser: User | null;
@@ -54,6 +60,9 @@ export function createMockData(): MockData {
     customers: [customer],
     movements: {},
     cart: { [product.skus[0].id]: 2 },
+    boxes: [],
+    arriveOn: null,
+    gift: defaultGiftSettings(),
     storefront: emptyStorefront(),
     settings,
     dashboard,

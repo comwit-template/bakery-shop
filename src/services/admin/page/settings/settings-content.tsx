@@ -1,6 +1,7 @@
 "use client";
 import { useSettings } from "@/services/admin/state/settings";
 import { QueryMessage } from "@/services/admin/_components/commerce";
+import { GiftEditor } from "./gift-editor";
 import { StorefrontEditor } from "./storefront-editor";
 import { SettingsSection } from "./settings-section";
 export function SettingsContent() {
@@ -18,6 +19,7 @@ export function SettingsContent() {
       {settings.data.data ? (
         <>
           <SettingsSection settings={settings.data.data} />
+          <GiftEditor />
           <StorefrontEditor />
         </>
       ) : null}

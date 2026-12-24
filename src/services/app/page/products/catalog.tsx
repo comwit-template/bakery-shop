@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense } from "react";
+import { Search } from "lucide-react";
 import { Button } from "@/lib/components/ui/button";
 import { EmptyState } from "@/lib/components/ui/empty-state";
 import { Input } from "@/lib/components/ui/input";
@@ -30,9 +31,9 @@ export function Catalog({ params }: { params: URLSearchParams }) {
 
   return (
     <>
-      <h1 className="shop-page-title">{selected?.name ?? text.allProducts}</h1>
+      <h1>{selected?.name ?? text.allProducts}</h1>
       <form
-        className="shop-search"
+        className="bh-search"
         key={search}
         onSubmit={(event) => {
           event.preventDefault();
@@ -47,7 +48,14 @@ export function Catalog({ params }: { params: URLSearchParams }) {
           aria-label={text.searchProducts}
           placeholder={text.searchProducts}
         />
-        <Button type="submit">{text.search}</Button>
+        <Button
+          variant="plain"
+          size="none"
+          type="submit"
+          aria-label={text.search}
+        >
+          <Search aria-hidden="true" />
+        </Button>
       </form>
       {categories.data.length > 0 && (
         <nav className="shop-filters" aria-label={text.categories}>
@@ -71,7 +79,7 @@ export function Catalog({ params }: { params: URLSearchParams }) {
       {categoryId && !selected ? (
         <EmptyState title={text.empty} />
       ) : (
-        <Suspense key={params.toString()} fallback={<ProductListSkeleton />}>
+        <Suspense key={"list?" + params} fallback={<ProductListSkeleton />}>
           <ProductList params={params} />
         </Suspense>
       )}

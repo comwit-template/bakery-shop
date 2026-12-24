@@ -13,7 +13,11 @@ import {
   StatusBadge,
   type ListQuery,
 } from "@/services/admin/_components/commerce";
-import type { ListFilter, OrderSummary } from "@/lib/commerce";
+import {
+  formatArrival,
+  type ListFilter,
+  type OrderSummary,
+} from "@/lib/commerce";
 export function OrdersSection(props: {
   query: ListQuery<OrderSummary>;
   filter: ListFilter;
@@ -67,6 +71,15 @@ export function OrdersSection(props: {
           status={row.original.fulfillmentStatus}
           label={row.original.fulfillmentLabel}
         />
+      ),
+    },
+    {
+      accessorKey: "arriveOn",
+      header: "받을 날",
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap text-body-sm">
+          {row.original.arriveOn ? formatArrival(row.original.arriveOn) : "—"}
+        </span>
       ),
     },
     {

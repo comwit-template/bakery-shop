@@ -1,6 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
-import { Plus, Trash2, Image as ImageIcon } from "lucide-react";
+import { Plus, Trash2, Image as ImageIcon, PanelsTopLeft } from "lucide-react";
 import { Button } from "@/lib/components/ui/button";
 import { Input } from "@/lib/components/ui/input";
 import { Textarea } from "@/lib/components/ui/textarea";
@@ -29,6 +29,9 @@ import {
   AccordionContent,
 } from "@/lib/components/ui/accordion";
 import type { CategoryView, ProductInput } from "@/lib/commerce";
+import type { ImageAsset } from "@/lib/image";
+import { ImageField } from "@/services/admin/_components";
+import { DetailEditor } from "./detail-editor";
 export type ProductEditorProps = {
   open: boolean;
   draft: ProductInput;
@@ -153,7 +156,7 @@ export function ProductEditor(props: ProductEditorProps) {
                 key={s.id ?? i}
                 className="space-y-3 rounded-card border border-border p-3"
               >
-                <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_1fr_auto_auto]">
+                <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[1.4fr_1fr_6rem_auto_auto]">
                   <TextField label={`SKU 코드 ${i + 1}`} required>
                     <Input
                       value={s.code}
@@ -171,6 +174,19 @@ export function ProductEditor(props: ProductEditorProps) {
                         sku(i, { price: Number(e.target.value) })
                       }
                       required
+                    />
+                  </TextField>
+                  <TextField label="상자 칸 수">
+                    <Input
+                      type="number"
+                      title="0이면 일반 상품이에요. 4처럼 적으면 네 칸짜리 선물 상자가 돼요."
+                      value={s.slots}
+                      min={0}
+                      max={16}
+                      step={1}
+                      onChange={(e) =>
+                        sku(i, { slots: Number(e.target.value) })
+                      }
                     />
                   </TextField>
                   <label className="flex h-9 items-center gap-2 text-body-sm">
@@ -267,6 +283,21 @@ export function ProductEditor(props: ProductEditorProps) {
                   />
                 </TextField>
                 {props.images}
+                <BoxImage
+                  image={d.boxImage}
+                  onChange={(boxImage) => props.onChange({ ...d, boxImage })}
+                />
+              </AccordionContent>
+            </AccordionItem>
+            <AccordionItem value="body">
+              <AccordionTrigger className="py-3">
+                <span className="flex items-center gap-2">
+                  <PanelsTopLeft className="size-4" aria-hidden="true" />
+                  상세페이지
+                </span>
+              </AccordionTrigger>
+              <AccordionContent>
+                <DetailEditor draft={d} onChange={props.onChange} />
               </AccordionContent>
             </AccordionItem>
           </Accordion>
@@ -287,5 +318,45 @@ export function ProductEditor(props: ProductEditorProps) {
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** 이 사진이 있는 상품만 선물 상자에 담을 수 있다. */
+function BoxImage({
+  image,
+  onChange,
+}: {
+  image: ImageAsset | null;
+  onChange(image: ImageAsset | null): void;
+}) {
+  return (
+    <div className="flex items-end gap-4">
+      {image ? (
+        <img
+          src={image.thumb ?? image.url}
+          width={image.width}
+          height={image.height}
+          alt=""
+          className="size-20 rounded-control object-cover"
+        />
+      ) : null}
+      <div className="flex-1">
+        <ImageField
+          label="선물 상자 칸 사진"
+          helperText="한 칸에 담긴 모습을 위에서 찍은 정사각형 사진이에요. 올리면 선물 상자에 담을 수 있어요."
+          onImage={onChange}
+        />
+      </div>
+      {image ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => onChange(null)}
+        >
+          상자에서 빼기
+        </Button>
+      ) : null}
+    </div>
   );
 }

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { adminRoutes } from "@/lib/admin-routes";
+import { shopInfo } from "@/lib/shop-info";
 import { useAdminUser } from "@/services/admin/state/user";
 import { AdminShell, type AdminNavGroup } from "@/services/admin/_components";
 
@@ -44,7 +45,7 @@ const adminBrand = (
   <span className="flex items-center gap-1.5">
     <ShoppingBag className="size-7 text-primary" />
     <span className="text-title-md leading-none font-bold text-foreground">
-      Shop Admin
+      {shopInfo.name} 관리자
     </span>
   </span>
 );

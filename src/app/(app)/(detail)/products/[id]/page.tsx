@@ -3,6 +3,9 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { entityId } from "@/lib/commerce";
+import { sampleCatalog } from "@/lib/sample-shop";
+import { buildMetadata } from "@/lib/seo";
+import { sampleShop } from "@/lib/shop-mode";
 import { storefrontText } from "@/lib/ui-text";
 import { presentProduct } from "@/server/commerce";
 import { CommerceError, catalogRepository } from "@/server/repository";
@@ -18,6 +21,7 @@ type Params = Promise<{ id: string }>;
 
 // metadata 용 조회. 잘못된 id·없는·비공개 상품(NOT_FOUND)만 null, 다른 오류는 그대로 던진다.
 async function findProduct(id: string) {
+  if (sampleShop) return sampleCatalog.find(id);
   if (!entityId.safeParse(id).success) return null;
   try {
     return presentProduct(await catalogRepository.findById(id, true));
@@ -28,7 +32,7 @@ async function findProduct(id: string) {
   }
 }
 
-// 공유 미리보기는 상품명·소개 첫 문단·첫 사진. 없는 상품은 noindex. seo-optimize 스킬이 buildMetadata·JSON-LD 로 확장한다.
+// 공유 미리보기는 상품명·소개 첫 문단·첫 사진. 없는 상품은 noindex.
 export async function generateMetadata({
   params,
 }: {
@@ -41,20 +45,13 @@ export async function generateMetadata({
       title: storefrontText.pages["product-detail"],
       robots: { index: false, follow: false },
     };
-  const description =
-    product.description.split(/\n{2,}/)[0]?.slice(0, 160) || undefined;
-  const image = product.images[0];
-  return {
+  return buildMetadata({
     title: product.name,
-    description,
-    openGraph: {
-      title: product.name,
-      description,
-      images: image
-        ? [{ url: image.url, width: image.width, height: image.height }]
-        : undefined,
-    },
-  };
+    description:
+      product.description.split(/\n{2,}/)[0]?.slice(0, 160) || undefined,
+    path: "/products/" + product.id,
+    ogImage: product.images[0]?.url,
+  });
 }
 
 export default function Page() {

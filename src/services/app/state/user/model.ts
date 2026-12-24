@@ -1,6 +1,6 @@
-import { model, query } from '@comwit/state'
-import { user as userApi } from '@/services/app/api/user'
-import type { User, UserState } from './types'
+import { model, query } from "@comwit/state";
+import { user as userApi } from "../source";
+import type { User, UserState } from "./types";
 
 export const user = model<UserState>({
   // 서비스 레이아웃 셸이 요청 시점 SSR에서 me.suspend()로 받는다.
@@ -10,4 +10,4 @@ export const user = model<UserState>({
     queryFn: () => userApi.getMe(),
   }),
   isLoading: false,
-})
+});

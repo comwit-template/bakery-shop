@@ -3,13 +3,15 @@
 import { keepPreviousKey } from "@/lib/state";
 import { useCatalog } from "@/services/app/state/catalog";
 import { useMobile } from "@comwit/ui";
+import { Gallery } from "./gallery";
 import { Purchase } from "./purchase";
+import { Facts, Story } from "./story";
 import { ProductNotFound } from "./not-found";
 
 export { ProductDetailSkeleton } from "./skeleton";
 export { ProductNotFound } from "./not-found";
 
-// 빈 깡통. 파생 프로젝트에서 섹션 파일로 나눠 채운다(page.ai.md). 담기는 useCart.actions.
+// 상품 상세. 디자인은 섹션 파일로 나눠 바꾼다(page.ai.md). 담기는 useCart.actions.
 //
 // 진입 셋이 같은 `.suspend(id)` 한 줄을 탄다(state.ai.md → Detail seed).
 //   - 직접 진입·새로고침·공유·봇: suspend → 같은 요청에서 SSR(SEO), 결과는 클라 캐시로 스트리밍.
@@ -39,7 +41,7 @@ export default function ProductDetail({
   // 이 템플릿의 목록 항목은 곧 상세(같은 presentProduct)라 `isPartial` 동안에도 모든 필드가 있다.
   // 상세에만 있는 필드를 더하면 `catalog.detail.isPartial ? <SectionBones /> : <Section data={product.x} />` 로 가른다.
   const purchase = (
-    <Purchase key={product.id} product={product} mobile={isMobile} />
+    <Purchase key={"buy-" + product.id} product={product} mobile={isMobile} />
   );
   return (
     <main
@@ -47,24 +49,15 @@ export default function ProductDetail({
       className="shop-detail"
       data-mobile={isMobile || undefined}
     >
-      <div className="shop-gallery">
-        {product.images.map((image, index) => (
-          <img
-            key={image.url}
-            src={image.url}
-            width={image.width}
-            height={image.height}
-            alt={`${product.name} ${index + 1}`}
-            loading={index === 0 ? "eager" : "lazy"}
-          />
-        ))}
-      </div>
-      <section className="shop-product-info">
+      <Gallery key={product.id} product={product} />
+      <section className="bh-info">
         <h1>{product.name}</h1>
-        <p className="shop-price">{product.priceLabel}</p>
-        <p className="shop-description">{product.description}</p>
+        <p className="bh-info-price">{product.priceLabel}</p>
+        <p>{product.description}</p>
         {!isMobile && purchase}
+        {!isMobile && <Facts facts={product.detail.facts} />}
       </section>
+      <Story detail={product.detail} showFacts={isMobile} />
       {isMobile && purchase}
     </main>
   );

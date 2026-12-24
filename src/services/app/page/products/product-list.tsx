@@ -28,7 +28,7 @@ export function ProductList({ params }: { params: URLSearchParams }) {
 
   return (
     <>
-      <ul aria-busy={list.isFetching} className="shop-product-grid">
+      <ul aria-busy={list.isFetching} className="bh-grid">
         {list.data.items.map((product) => (
           <li key={product.id}>
             <ProductCard product={product} />

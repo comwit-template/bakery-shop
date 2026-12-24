@@ -198,10 +198,10 @@ export const adminText = {
 
 /** 제작용 슬롯 표시. 브랜드 화면 문구는 각 브랜드에서 자유롭게 정한다. */
 export const storefrontText = {
-  allProducts: "전체 상품",
+  allProducts: "전체 과자",
   allCategories: "전체",
   categories: "상품 카테고리",
-  searchProducts: "상품 검색",
+  searchProducts: "어떤 과자를 찾으세요?",
   search: "검색",
   banners: "스토어 배너",
   previousBanner: "이전 배너",
@@ -210,6 +210,7 @@ export const storefrontText = {
     home: "홈",
     products: "상품 목록",
     "product-detail": "상품 상세",
+    gift: "선물 상자 담기",
     cart: "장바구니",
     checkout: "주문서",
     "checkout-result": "주문 결과",
@@ -219,6 +220,6 @@ export const storefrontText = {
     orders: "주문 내역",
     "order-detail": "주문 상세",
   },
-  empty: "표시할 상품이 없습니다.",
+  empty: "찾는 과자가 없어요.",
   newArrivals: "새 상품",
 } as const;

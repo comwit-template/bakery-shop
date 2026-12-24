@@ -170,9 +170,48 @@ Table cart_items {
   }
 }
 
+Table cart_boxes {
+  id text [pk, not null]
+  cart_id text [not null]
+  sku_id text [not null, note: '상자 SKU']
+  pieces text [not null, note: '칸 순서대로 적은 SKU id JSON 배열']
+  message text [not null]
+  quantity integer [not null]
+  created_at integer [not null]
+  updated_at integer [not null]
+  deleted_at integer
+  // CHECK: cart_boxes_quantity_check
+  indexes {
+    (cart_id, deleted_at, created_at) [name: 'cart_boxes_cart_idx']
+    (sku_id) [name: 'cart_boxes_sku_idx']
+  }
+}
+
+Table order_boxes {
+  id text [pk, not null]
+  order_id text [not null]
+  sku_id text [not null, note: '상자 SKU']
+  name text [not null]
+  slots integer [not null]
+  pieces text [not null, note: '칸 순서대로 적은 { skuId, name, image } JSON 배열']
+  message text [not null]
+  unit_price integer [not null, note: '이 상자에 속한 order_items 의 합']
+  quantity integer [not null]
+  created_at integer [not null]
+  updated_at integer [not null]
+  deleted_at integer
+  // CHECK: order_boxes_quantity_check
+  // CHECK: order_boxes_price_check
+  indexes {
+    (order_id, created_at) [name: 'order_boxes_order_idx']
+    (sku_id) [name: 'order_boxes_sku_idx']
+  }
+}
+
 Table carts {
   id text [pk, not null]
   customer_id text [not null]
+  arrive_on text [note: '희망 도착일 2027-01-02']
   created_at integer [not null]
   updated_at integer [not null]
   deleted_at integer
@@ -186,6 +225,7 @@ Table categories {
   id text [pk, not null]
   name text [not null]
   slug text [not null]
+  image text
   created_at integer [not null]
   updated_at integer [not null]
   deleted_at integer
@@ -264,6 +304,7 @@ Table order_items {
   product_name text [not null]
   sku_code text [not null]
   options text [not null]
+  box_id text [note: '상자에 들어간 줄이면 그 상자']
   image text
   unit_price integer [not null]
   quantity integer [not null]
@@ -276,6 +317,7 @@ Table order_items {
   indexes {
     (order_id) [name: 'order_items_order_idx']
     (sku_id) [name: 'order_items_sku_idx']
+    (box_id) [name: 'order_items_box_idx']
   }
 }
 
@@ -292,6 +334,7 @@ Table orders {
   total integer [not null]
   shipping_address text [not null]
   customer_email text [not null]
+  arrive_on text [note: '희망 도착일 2027-01-02']
   expires_at integer [not null]
   created_at integer [not null]
   updated_at integer [not null]
@@ -344,6 +387,8 @@ Table products {
   description text [not null]
   status text [not null]
   images text [not null]
+  detail text [not null]
+  box_image text [note: 'ImageAsset JSON. 있으면 선물 상자에 담을 수 있다']
   created_at integer [not null]
   updated_at integer [not null]
   deleted_at integer
@@ -353,6 +398,7 @@ Table products {
     (deleted_at, status, created_at) [name: 'products_list_idx']
     (category_id, deleted_at) [name: 'products_category_idx']
     (name) [name: 'products_name_idx']
+    (status, created_at) [name: 'products_box_idx', note: 'box_image IS NOT NULL']
   }
 }
 
@@ -423,6 +469,7 @@ Table skus {
   option_key text [not null]
   options text [not null]
   price integer [not null]
+  slots integer [not null, note: '선물 상자의 칸 수. 0 이면 일반 상품']
   on_hand integer [not null]
   reserved integer [not null]
   active integer [not null]
@@ -435,6 +482,7 @@ Table skus {
     (code) [name: 'skus_code_uq', unique]
     (product_id, option_key) [name: 'skus_options_uq', unique]
     (deleted_at, active, on_hand) [name: 'skus_stock_idx']
+    (slots) [name: 'skus_box_idx', note: 'slots > 0']
   }
 }
 
@@ -491,6 +539,16 @@ Ref: admin_auth__session.userId > admin_auth__user.id
 Ref: app_auth__account.userId > app_auth__user.id
 
 Ref: app_auth__session.userId > app_auth__user.id
+
+Ref: cart_boxes.cart_id > carts.id
+
+Ref: cart_boxes.sku_id > skus.id
+
+Ref: order_boxes.order_id > orders.id
+
+Ref: order_boxes.sku_id > skus.id
+
+Ref: order_items.box_id > order_boxes.id
 
 Ref: cart_items.cart_id > carts.id
 

@@ -23,7 +23,13 @@ import {
   ReferenceValue,
   DateValue,
 } from "@/services/admin/_components/commerce";
-import type { OrderView, RefundInput, ShipmentInput } from "@/lib/commerce";
+import {
+  formatArrival,
+  type OrderView,
+  type RefundInput,
+  type ShipmentInput,
+} from "@/lib/commerce";
+import { OrderBoxes } from "./order-boxes";
 import { RefundForm } from "./refund-form";
 import { ShipmentForm } from "./shipment-form";
 export type OrderDetailsProps = {
@@ -89,41 +95,44 @@ export function OrderDetails(props: OrderDetailsProps) {
           />
           상품
         </h3>
-        {o.items.map((item) => (
-          <div
-            key={item.id}
-            className="flex items-center justify-between gap-3 border-b border-border py-3"
-          >
-            <div className="flex min-w-0 items-center gap-3">
-              {item.image ? (
-                <img
-                  src={item.image.url}
-                  width={item.image.width}
-                  height={item.image.height}
-                  alt=""
-                  className="size-10 rounded-control object-cover"
-                />
-              ) : null}
-              <div className="min-w-0">
-                <p className="text-body-sm font-semibold">{item.name}</p>
-                <div className="flex items-center gap-2 text-caption text-muted-foreground">
-                  <span>{item.optionLabel}</span>
-                  <ReferenceValue value={item.skuCode}>SKU</ReferenceValue>
+        <OrderBoxes boxes={o.boxes} />
+        {o.items
+          .filter((item) => !item.boxId)
+          .map((item) => (
+            <div
+              key={item.id}
+              className="flex items-center justify-between gap-3 border-b border-border py-3"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                {item.image ? (
+                  <img
+                    src={item.image.url}
+                    width={item.image.width}
+                    height={item.image.height}
+                    alt=""
+                    className="size-10 rounded-control object-cover"
+                  />
+                ) : null}
+                <div className="min-w-0">
+                  <p className="text-body-sm font-semibold">{item.name}</p>
+                  <div className="flex items-center gap-2 text-caption text-muted-foreground">
+                    <span>{item.optionLabel}</span>
+                    <ReferenceValue value={item.skuCode}>SKU</ReferenceValue>
+                  </div>
                 </div>
               </div>
+              <div className="shrink-0 text-right text-body-sm">
+                <p className="font-medium tabular-nums">
+                  {item.priceLabel} × {item.quantity}
+                </p>
+                {item.refundedQuantity > 0 ? (
+                  <span className="text-caption text-warning-surface-foreground">
+                    환불 {item.refundedQuantity}개
+                  </span>
+                ) : null}
+              </div>
             </div>
-            <div className="shrink-0 text-right text-body-sm">
-              <p className="font-medium tabular-nums">
-                {item.priceLabel} × {item.quantity}
-              </p>
-              {item.refundedQuantity > 0 ? (
-                <span className="text-caption text-warning-surface-foreground">
-                  환불 {item.refundedQuantity}개
-                </span>
-              ) : null}
-            </div>
-          </div>
-        ))}
+          ))}
       </section>
       <div className="flex flex-wrap gap-2">
         {canShip ? (
@@ -213,6 +222,11 @@ export function OrderDetails(props: OrderDetailsProps) {
           <MapPin className="size-4 text-muted-foreground" aria-hidden="true" />
           배송지
         </h3>
+        <p className="mb-1.5 text-body font-semibold">
+          {o.arriveOn
+            ? `${formatArrival(o.arriveOn)} 도착 희망`
+            : "준비되는 대로 발송"}
+        </p>
         <p className="text-body-sm text-soft-foreground">
           {o.address.name} · {o.address.phone}
           <br />({o.address.postalCode}) {o.address.address} {o.address.detail}

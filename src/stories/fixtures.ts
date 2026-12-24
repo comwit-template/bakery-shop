@@ -1,10 +1,12 @@
 import {
+  emptyProductDetail,
   formatMoney,
   formatPriceRange,
   formatOptions,
   formatOrderNumber,
 } from "@/lib/commerce";
 import { kstCompactDateTime } from "@/lib/kst";
+import { sampleData } from "@/lib/sample-shop";
 import type {
   ProductView,
   InventoryView,
@@ -24,6 +26,8 @@ export const product: ProductView = {
   status: "active",
   statusLabel: "판매 중",
   images: [],
+  detail: emptyProductDetail(),
+  boxImage: null,
   createdLabel: kstCompactDateTime(new Date("2026-10-14T09:00:00+09:00")),
   priceLabel: formatPriceRange([29000]),
   skus: [
@@ -40,6 +44,7 @@ export const product: ProductView = {
       ]),
       price: 29000,
       priceLabel: formatMoney(29000),
+      slots: 0,
       onHand: 24,
       reserved: 3,
       available: 21,
@@ -88,6 +93,7 @@ export const order: OrderView = {
   fulfillmentLabel: "발송 전",
   total: 58000,
   totalLabel: formatMoney(58000),
+  arriveOn: null,
   createdLabel: kstCompactDateTime(new Date("2026-10-14T10:00:00+09:00")),
   expiresLabel: kstCompactDateTime(new Date("2026-10-14T10:30:00+09:00")),
   subtotalLabel: formatMoney(58000),
@@ -114,8 +120,10 @@ export const order: OrderView = {
       refundedQuantity: 0,
       refundableQuantity: 2,
       image: null,
+      boxId: null,
     },
   ],
+  boxes: [],
   payment,
   refunds: [],
   shipment: null,
@@ -159,6 +167,100 @@ export const settings: SettingsView = {
   storageReady: true,
   appUrl: "https://shop.example.test",
 };
+/** 견본 상점을 채운 화면. 관리자 화면을 소개용으로 찍을 때도 쓴다: `parameters: { apiMock: { data: sampleStore } }` */
+export const sampleStore = {
+  products: sampleData.products.map((item) => ({
+    ...item,
+    createdLabel: product.createdLabel,
+  })),
+  categories: sampleData.categories,
+  storefront: {
+    banners: sampleData.home.banners,
+    collections: sampleData.home.collections.map(
+      ({ products, ...section }) => ({
+        ...section,
+        productIds: products.map((item) => item.id),
+      }),
+    ),
+  },
+  gift: sampleData.gift,
+  cart: {},
+};
+/** 선물 상자가 들어간 견본 주문. */
+export const giftOrder: OrderView = (() => {
+  const find = (id: string) =>
+    sampleData.products.find((item) => item.id === id)!;
+  const pieces = [
+    "financier-butter",
+    "madeleine-lemon",
+    "canele-vanilla",
+    "cookie-saltbutter",
+    "financier-fig",
+    "madeleine-choco",
+  ].map(find);
+  const box = find("gift-box").skus[1];
+  const cookie = find("cookie-choco");
+  const unitPrice = pieces.reduce(
+    (sum, piece) => sum + piece.skus[0].price,
+    box.price,
+  );
+  const total = unitPrice * 2 + cookie.skus[0].price * 4;
+  const line = (
+    item: ProductView,
+    sku: ProductView["skus"][number],
+    quantity: number,
+    boxId: string | null,
+  ): OrderView["items"][number] => ({
+    id: `${boxId ?? "item"}-${sku.id}`,
+    skuId: sku.id,
+    name: item.name,
+    skuCode: sku.code,
+    optionLabel: sku.optionLabel,
+    unitPrice: sku.price,
+    priceLabel: sku.priceLabel,
+    quantity,
+    refundedQuantity: 0,
+    refundableQuantity: quantity,
+    image: item.images[0],
+    boxId,
+  });
+  return {
+    ...order,
+    id: "0195aa00-6666-7666-8666-666666666666",
+    arriveOn: "2027-01-05",
+    total,
+    totalLabel: formatMoney(total),
+    subtotalLabel: formatMoney(total),
+    boxes: [
+      {
+        id: "gift-box-line",
+        skuId: box.id,
+        name: "6구 상자",
+        slots: box.slots,
+        pieces: pieces.map((piece) => ({
+          skuId: piece.skus[0].id,
+          name: piece.name,
+          image: piece.boxImage,
+        })),
+        message: "새해 복 많이 받으세요.",
+        quantity: 2,
+        unitPrice,
+        priceLabel: formatMoney(unitPrice),
+      },
+    ],
+    items: [
+      line(find("gift-box"), box, 2, "gift-box-line"),
+      ...pieces.map((piece) => line(piece, piece.skus[0], 2, "gift-box-line")),
+      line(cookie, cookie.skus[0], 4, null),
+    ],
+    payment: {
+      ...payment,
+      amount: total,
+      amountLabel: formatMoney(total),
+      refundableAmount: total,
+    },
+  };
+})();
 export function listQuery<T>(
   items: T[],
   state: "ready" | "loading" | "error" = "ready",

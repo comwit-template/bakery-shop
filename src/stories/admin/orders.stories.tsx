@@ -4,8 +4,8 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import OrdersPage from "@/services/admin/page/orders";
 import { adminRoutes } from "@/lib/admin-routes";
 import { adminPageDecorators, adminPageParameters } from "./preview";
-import { expect, userEvent, within } from "storybook/test";
-import { order } from "../fixtures";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { giftOrder, order } from "../fixtures";
 import { adminOrders } from "../mocks/admin-api/orders";
 
 const meta = {
@@ -54,6 +54,51 @@ export const Details: Story = {
     await openOrder(canvasElement);
   },
 };
+export const GiftBoxes: Story = {
+  name: "선물 상자 주문",
+  parameters: { apiMock: { data: { orders: [giftOrder] } } },
+  play: async ({ canvasElement }) => {
+    const dialog = await openOrder(canvasElement);
+    await waitFor(() =>
+      expect(dialog.getByText("새해 복 많이 받으세요.")).toBeVisible(),
+    );
+    await expect(dialog.getByText("1월 5일 화요일 도착 희망")).toBeVisible();
+    // 상자는 한 줄로 환불하고, 서버에는 상자와 과자 줄이 함께 간다.
+    await userEvent.click(dialog.getByRole("button", { name: "환불" }));
+    await userEvent.click(
+      dialog.getByRole("button", { name: "6구 상자 환불 수량 늘리기" }),
+    );
+    await userEvent.type(
+      dialog.getByRole("textbox", { name: "환불 사유" }),
+      "상자 하나 취소",
+    );
+    await userEvent.click(
+      dialog.getByRole("button", { name: "선택 항목 환불" }),
+    );
+    await userEvent.click(
+      await within(canvasElement.ownerDocument.body).findByRole("button", {
+        name: "확인",
+      }),
+    );
+    await waitFor(() =>
+      expect(adminOrders.refund).toHaveBeenCalledWith(
+        expect.objectContaining({
+          items: giftOrder.items
+            .filter((item) => item.boxId)
+            .map((item) => ({ orderItemId: item.id, quantity: 1 })),
+        }),
+      ),
+    );
+  },
+};
+/** 소개용 화면. 주문을 연 그대로 둔다. */
+export const GiftBoxesOpen: Story = {
+  name: "선물 상자 주문 보기",
+  parameters: { apiMock: { data: { orders: [giftOrder] } } },
+  play: async ({ canvasElement }) => {
+    await openOrder(canvasElement);
+  },
+};
 export const Shipment: Story = {
   name: "발송 입력",
   play: async ({ canvasElement }) => {
@@ -69,8 +114,9 @@ export const Refund: Story = {
   play: async ({ canvasElement }) => {
     const dialog = await openOrder(canvasElement);
     await userEvent.click(dialog.getByRole("button", { name: "환불" }));
-    await userEvent.clear(dialog.getByRole("spinbutton"));
-    await userEvent.type(dialog.getByRole("spinbutton"), "1");
+    await userEvent.click(
+      dialog.getByRole("button", { name: /환불 수량 늘리기/ }),
+    );
     await userEvent.type(
       dialog.getByRole("textbox", { name: "환불 사유" }),
       "단순 변심",
@@ -85,8 +131,9 @@ export const Refunded: Story = {
   play: async ({ canvasElement }) => {
     const dialog = await openOrder(canvasElement);
     await userEvent.click(dialog.getByRole("button", { name: "환불" }));
-    await userEvent.clear(dialog.getByRole("spinbutton"));
-    await userEvent.type(dialog.getByRole("spinbutton"), "1");
+    await userEvent.click(
+      dialog.getByRole("button", { name: /환불 수량 늘리기/ }),
+    );
     await userEvent.type(
       dialog.getByRole("textbox", { name: "환불 사유" }),
       "단순 변심",

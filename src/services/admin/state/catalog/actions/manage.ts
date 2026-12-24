@@ -38,6 +38,7 @@ export const manageActions = action<CatalogActions>(({ state }) => {
         code: "",
         options: [],
         price: 0,
+        slots: 0,
         active: true,
       });
     }
@@ -62,11 +63,14 @@ export const manageActions = action<CatalogActions>(({ state }) => {
           description: product.description,
           status: product.status,
           images: product.images,
+          detail: product.detail,
+          boxImage: product.boxImage,
           skus: product.skus.map((s) => ({
             id: s.id,
             code: s.code,
             options: s.options,
             price: s.price,
+            slots: s.slots,
             active: s.active,
           })),
         };

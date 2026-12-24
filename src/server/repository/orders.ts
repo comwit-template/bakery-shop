@@ -3,6 +3,7 @@ import { getPaymentConfiguration } from "@/server/payments";
 import { atomic, type AddStatement } from "./atomic";
 import {
   and,
+  asc,
   count,
   desc,
   eq,
@@ -18,15 +19,24 @@ import {
   auditLogs,
   inventoryMovements,
   inventoryReservations,
+  orderBoxes,
   orderItems,
   orders,
   payments,
-  products,
   refunds,
   shipments,
   skus,
 } from "@/server/db/schema";
-import type { CheckoutInput, ListFilter, ShipmentInput } from "@/lib/commerce";
+import {
+  boxName,
+  boxParts,
+  boxPrice,
+  stockDemand,
+  type CheckoutInput,
+  type GiftPieceView,
+  type ListFilter,
+  type ShipmentInput,
+} from "@/lib/commerce";
 import {
   audit,
   ensure,
@@ -37,6 +47,7 @@ import {
   updated,
   type Executor,
 } from "./commerce-support";
+import { checkArrival, checkBox, checkStock, sellable } from "./gift";
 import { uuid } from "./id";
 import { enqueue } from "./notifications";
 import type { PageRequest } from "./types";
@@ -83,9 +94,14 @@ export async function findById(id: string, customerId?: string) {
       ),
     );
   ensure(order, "주문을 찾을 수 없습니다.", "NOT_FOUND");
-  const [items, paymentRows, refundRows, shipmentRows, history] =
+  const [items, boxes, paymentRows, refundRows, shipmentRows, history] =
     await Promise.all([
       db.select().from(orderItems).where(eq(orderItems.orderId, id)),
+      db
+        .select()
+        .from(orderBoxes)
+        .where(eq(orderBoxes.orderId, id))
+        .orderBy(asc(orderBoxes.createdAt), asc(orderBoxes.id)),
       db.select().from(payments).where(eq(payments.orderId, id)),
       db
         .select()
@@ -103,6 +119,7 @@ export async function findById(id: string, customerId?: string) {
   return {
     ...order,
     items,
+    boxes,
     payment: paymentRows[0] ?? null,
     refunds: refundRows,
     shipment: shipmentRows[0] ?? null,
@@ -114,8 +131,8 @@ export async function create(
   customer: { id: string; email: string },
 ) {
   getPaymentConfiguration();
-  const db = await getDb();
   const settings = shopSettings();
+  const { items, boxes = [], arriveOn = null } = input;
   return atomic(async (tx, add) => {
     const [old] = await tx
       .select()
@@ -136,49 +153,53 @@ export async function create(
         .select()
         .from(orderItems)
         .where(eq(orderItems.orderId, old.id));
+      const oldBoxes = await tx
+        .select()
+        .from(orderBoxes)
+        .where(eq(orderBoxes.orderId, old.id));
       ensure(
         old.shippingAddress === JSON.stringify(input.address) &&
-          oldItems.length === input.items.length &&
-          oldItems.every((i) =>
-            input.items.some(
-              (n) => n.skuId === i.skuId && n.quantity === i.quantity,
-            ),
-          ),
+          contents(
+            oldItems.filter((item) => !item.boxId),
+            oldBoxes.map((box) => ({
+              ...box,
+              pieces: (JSON.parse(box.pieces) as GiftPieceView[]).map(
+                (piece) => piece.skuId,
+              ),
+            })),
+            old.arriveOn,
+          ) === contents(items, boxes, arriveOn),
         "다른 주문에 사용된 요청키입니다.",
       );
       return old;
     }
-    const rows = await tx
-      .select({ sku: skus, product: products })
-      .from(skus)
-      .innerJoin(products, eq(products.id, skus.productId))
-      .where(
-        and(
-          inArray(
-            skus.id,
-            input.items.map((i) => i.skuId),
-          ),
-          isNull(skus.deletedAt),
-          eq(skus.active, true),
-          isNull(products.deletedAt),
-          eq(products.status, "active"),
-        ),
-      );
-    ensure(
-      rows.length === input.items.length,
-      "판매 중인 SKU만 주문할 수 있습니다.",
-    );
-    let subtotal = 0;
-    for (const item of input.items) {
-      const row = rows.find((r) => r.sku.id === item.skuId)!;
+    ensure(items.length + boxes.length, "주문할 상품을 담아주세요.");
+    for (const { quantity } of [...items, ...boxes])
       ensure(
-        Number.isInteger(item.quantity) &&
-          item.quantity > 0 &&
-          item.quantity <= 99,
+        Number.isInteger(quantity) && quantity > 0 && quantity <= 99,
         "주문 수량을 확인해주세요.",
       );
-      subtotal += row.sku.price * item.quantity;
-    }
+    ensure(
+      arriveOn || !boxes.length,
+      "선물 상자를 받을 날을 골라주세요.",
+      "ARRIVAL",
+    );
+    if (arriveOn) await checkArrival(tx, arriveOn);
+    const need = stockDemand(items, boxes);
+    const rows = await sellable(tx, [...need.keys()]);
+    for (const { skuId } of items)
+      ensure(
+        rows.get(skuId)!.sku.slots === 0,
+        "선물 상자는 과자를 채워서 담아주세요.",
+      );
+    for (const box of boxes) checkBox(rows, box);
+    const price = (skuId: string) => rows.get(skuId)!.sku.price;
+    const boxTotal = (box: (typeof boxes)[number]) =>
+      boxPrice(price(box.skuId), box.pieces.map(price));
+    // 상자도 과자도 저장된 SKU 가격으로만 더한다. 화면이 보낸 금액은 아래에서 견주기만 한다.
+    const subtotal =
+      items.reduce((sum, item) => sum + price(item.skuId) * item.quantity, 0) +
+      boxes.reduce((sum, box) => sum + boxTotal(box) * box.quantity, 0);
     ensure(
       Number.isSafeInteger(subtotal) &&
         subtotal > 0 &&
@@ -192,6 +213,7 @@ export async function create(
         input.expectedTotal === subtotal + shippingFee,
       "결제 금액이 변경됐습니다. 장바구니를 새로고침해 주세요.",
     );
+    checkStock(rows, need);
     const id = uuid();
     const expiresAt = new Date(
       Date.now() + settings.reservationMinutes * 60_000,
@@ -206,6 +228,7 @@ export async function create(
       shippingFee,
       total: subtotal + shippingFee,
       shippingAddress: JSON.stringify(input.address),
+      arriveOn,
       expiresAt,
       status: "pending",
       paymentStatus: "unpaid",
@@ -213,43 +236,72 @@ export async function create(
       ...stamp(),
     };
     add(tx.insert(orders).values(order));
-    for (const item of input.items) {
-      const row = rows.find((r) => r.sku.id === item.skuId)!;
-      add(
-        tx
-          .update(skus)
-          .set({
-            reserved: sql`${skus.reserved} + ${item.quantity}`,
-            ...updated(),
-          })
-          .where(eq(skus.id, item.skuId)),
-      );
-      ensure(
-        row.sku.onHand - row.sku.reserved >= item.quantity,
-        `${row.product.name}의 재고가 부족합니다.`,
-        "OUT_OF_STOCK",
-      );
-      const images: unknown[] = JSON.parse(row.product.images);
+    const addLine = (
+      { skuId, quantity }: { skuId: string; quantity: number },
+      boxId: string | null = null,
+    ) => {
+      const { sku, product } = rows.get(skuId)!;
+      const [image]: unknown[] = JSON.parse(product.images);
       add(
         tx.insert(orderItems).values({
           id: uuid(),
           orderId: id,
-          skuId: item.skuId,
-          productName: row.product.name,
-          skuCode: row.sku.code,
-          options: row.sku.options,
-          unitPrice: row.sku.price,
-          quantity: item.quantity,
-          image: images[0] ? JSON.stringify(images[0]) : null,
+          skuId,
+          boxId,
+          productName: product.name,
+          skuCode: sku.code,
+          options: sku.options,
+          unitPrice: sku.price,
+          quantity,
+          image: image ? JSON.stringify(image) : null,
           ...stamp(),
         }),
+      );
+    };
+    for (const item of items) addLine(item);
+    for (const box of boxes) {
+      const boxId = uuid();
+      const { sku } = rows.get(box.skuId)!;
+      add(
+        tx.insert(orderBoxes).values({
+          id: boxId,
+          orderId: id,
+          skuId: box.skuId,
+          name: boxName(sku),
+          slots: sku.slots,
+          pieces: JSON.stringify(
+            box.pieces.map((skuId): GiftPieceView => {
+              const { product } = rows.get(skuId)!;
+              return {
+                skuId,
+                name: product.name,
+                image: product.boxImage ? JSON.parse(product.boxImage) : null,
+              };
+            }),
+          ),
+          message: box.message ?? "",
+          unitPrice: boxTotal(box),
+          quantity: box.quantity,
+          ...stamp(),
+        }),
+      );
+      for (const part of boxParts(box))
+        addLine({ ...part, quantity: part.quantity * box.quantity }, boxId);
+    }
+    // 같은 과자가 낱개와 여러 상자에 나뉘어 있어도 예약은 SKU 마다 하나다.
+    for (const [skuId, quantity] of need) {
+      add(
+        tx
+          .update(skus)
+          .set({ reserved: sql`${skus.reserved} + ${quantity}`, ...updated() })
+          .where(eq(skus.id, skuId)),
       );
       add(
         tx.insert(inventoryReservations).values({
           id: uuid(),
           orderId: id,
-          skuId: item.skuId,
-          quantity: item.quantity,
+          skuId,
+          quantity,
           expiresAt,
           ...stamp(),
         }),
@@ -269,6 +321,32 @@ export async function create(
     add(audit(tx, customer.id, "order.created", id));
     return order;
   });
+}
+/** 같은 요청인지 견줄 때 쓰는 주문 내용. 담은 순서는 상관없고 상자 안의 칸 순서는 상관있다. */
+function contents(
+  items: { skuId: string; quantity: number }[],
+  boxes: {
+    skuId: string;
+    pieces: string[];
+    message?: string;
+    quantity: number;
+  }[],
+  arriveOn: string | null,
+) {
+  const sorted = (rows: unknown[]) =>
+    rows.map((row) => JSON.stringify(row)).sort();
+  return JSON.stringify([
+    sorted(items.map(({ skuId, quantity }) => [skuId, quantity])),
+    sorted(
+      boxes.map(({ skuId, pieces, message = "", quantity }) => [
+        skuId,
+        pieces,
+        message,
+        quantity,
+      ]),
+    ),
+    arriveOn,
+  ]);
 }
 export async function releaseReservations(
   tx: Executor,

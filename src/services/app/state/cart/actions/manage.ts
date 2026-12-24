@@ -1,6 +1,7 @@
 import { action } from "@comwit/state";
-import { cart as api } from "@/services/app/api/cart";
+import { cart as api } from "../../source";
 import { mutate } from "@/lib/commerce-state";
+import type { CartBoxInput } from "@/lib/commerce";
 import { cart } from "../model";
 import type { CartActions } from "../types";
 export const manageActions = action<CartActions>(({ state }) => {
@@ -24,6 +25,27 @@ export const manageActions = action<CartActions>(({ state }) => {
       } finally {
         this.model.isSaving = false;
       }
+    }
+    async saveBox(box: CartBoxInput) {
+      let saved = false;
+      await mutate(this.model, async () => {
+        await api.saveBox(box);
+        saved = true;
+        await this.refresh();
+      });
+      return saved;
+    }
+    async removeBox(id: string) {
+      await mutate(this.model, async () => {
+        await api.removeBox(id);
+        await this.refresh();
+      });
+    }
+    async setArrival(date: string | null) {
+      await mutate(this.model, async () => {
+        await api.setArrival(date);
+        await this.refresh();
+      });
     }
     async refresh() {
       await this.model.cart.refetch();

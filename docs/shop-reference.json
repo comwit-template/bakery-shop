@@ -1,6 +1,6 @@
 {
   "schemaFiles": {
-    "src/server/db/schema.ts": "1d62b105283ca72d882a5311d72fec8ac1b47f3a3e371547dbf53fda6d1eaa82",
+    "src/server/db/schema.ts": "17366f777c8f20ca0f543ee52817194fe3afa44a45fff9788321aa8aa9b6f0a0",
     "src/server/db/plugin/auth/app-schema.ts": "fa15cb45aa66a18b06a5cdd61e5eb8622b79936ca25a1e2473823ddf3169293f",
     "src/server/db/plugin/auth/admin-schema.ts": "9a8361b999bf993723dc1ba8d0587b0d09214523186607164a24097afb4c9f83"
   },
@@ -714,6 +714,105 @@
       ]
     },
     {
+      "name": "cart_boxes",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "nullable": false,
+          "primaryKey": true
+        },
+        {
+          "name": "cart_id",
+          "type": "text",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "sku_id",
+          "type": "text",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "pieces",
+          "type": "text",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "created_at",
+          "type": "integer",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "updated_at",
+          "type": "integer",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "deleted_at",
+          "type": "integer",
+          "nullable": true,
+          "primaryKey": false
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "cart_boxes_cart_id_carts_id_fk",
+          "columns": [
+            "cart_id"
+          ],
+          "targetTable": "carts",
+          "targetColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "cart_boxes_sku_id_skus_id_fk",
+          "columns": [
+            "sku_id"
+          ],
+          "targetTable": "skus",
+          "targetColumns": [
+            "id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "cart_boxes_cart_idx",
+          "unique": false,
+          "columns": [
+            "cart_id",
+            "deleted_at",
+            "created_at"
+          ]
+        },
+        {
+          "name": "cart_boxes_sku_idx",
+          "unique": false,
+          "columns": [
+            "sku_id"
+          ]
+        }
+      ]
+    },
+    {
       "name": "cart_items",
       "columns": [
         {
@@ -815,6 +914,12 @@
           "primaryKey": false
         },
         {
+          "name": "arrive_on",
+          "type": "text",
+          "nullable": true,
+          "primaryKey": false
+        },
+        {
           "name": "created_at",
           "type": "integer",
           "nullable": false,
@@ -874,6 +979,12 @@
           "name": "slug",
           "type": "text",
           "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "image",
+          "type": "text",
+          "nullable": true,
           "primaryKey": false
         },
         {
@@ -1395,6 +1506,122 @@
       ]
     },
     {
+      "name": "order_boxes",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "nullable": false,
+          "primaryKey": true
+        },
+        {
+          "name": "order_id",
+          "type": "text",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "sku_id",
+          "type": "text",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "slots",
+          "type": "integer",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "pieces",
+          "type": "text",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "unit_price",
+          "type": "integer",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "created_at",
+          "type": "integer",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "updated_at",
+          "type": "integer",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "deleted_at",
+          "type": "integer",
+          "nullable": true,
+          "primaryKey": false
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "order_boxes_order_id_orders_id_fk",
+          "columns": [
+            "order_id"
+          ],
+          "targetTable": "orders",
+          "targetColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "order_boxes_sku_id_skus_id_fk",
+          "columns": [
+            "sku_id"
+          ],
+          "targetTable": "skus",
+          "targetColumns": [
+            "id"
+          ]
+        }
+      ],
+      "indexes": [
+        {
+          "name": "order_boxes_order_idx",
+          "unique": false,
+          "columns": [
+            "order_id",
+            "created_at"
+          ]
+        },
+        {
+          "name": "order_boxes_sku_idx",
+          "unique": false,
+          "columns": [
+            "sku_id"
+          ]
+        }
+      ]
+    },
+    {
       "name": "order_items",
       "columns": [
         {
@@ -1431,6 +1658,12 @@
           "name": "options",
           "type": "text",
           "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "box_id",
+          "type": "text",
+          "nullable": true,
           "primaryKey": false
         },
         {
@@ -1496,6 +1729,16 @@
           "targetColumns": [
             "id"
           ]
+        },
+        {
+          "name": "order_items_box_id_order_boxes_id_fk",
+          "columns": [
+            "box_id"
+          ],
+          "targetTable": "order_boxes",
+          "targetColumns": [
+            "id"
+          ]
         }
       ],
       "indexes": [
@@ -1511,6 +1754,13 @@
           "unique": false,
           "columns": [
             "sku_id"
+          ]
+        },
+        {
+          "name": "order_items_box_idx",
+          "unique": false,
+          "columns": [
+            "box_id"
           ]
         }
       ]
@@ -1588,6 +1838,12 @@
           "name": "customer_email",
           "type": "text",
           "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "arrive_on",
+          "type": "text",
+          "nullable": true,
           "primaryKey": false
         },
         {
@@ -1889,6 +2145,18 @@
           "primaryKey": false
         },
         {
+          "name": "detail",
+          "type": "text",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
+          "name": "box_image",
+          "type": "text",
+          "nullable": true,
+          "primaryKey": false
+        },
+        {
           "name": "created_at",
           "type": "integer",
           "nullable": false,
@@ -1949,6 +2217,14 @@
           "unique": false,
           "columns": [
             "name"
+          ]
+        },
+        {
+          "name": "products_box_idx",
+          "unique": false,
+          "columns": [
+            "status",
+            "created_at"
           ]
         }
       ]
@@ -2336,6 +2612,12 @@
           "primaryKey": false
         },
         {
+          "name": "slots",
+          "type": "integer",
+          "nullable": false,
+          "primaryKey": false
+        },
+        {
           "name": "on_hand",
           "type": "integer",
           "nullable": false,
@@ -2407,6 +2689,13 @@
             "deleted_at",
             "active",
             "on_hand"
+          ]
+        },
+        {
+          "name": "skus_box_idx",
+          "unique": false,
+          "columns": [
+            "slots"
           ]
         }
       ]
@@ -2631,6 +2920,11 @@
     {
       "file": "src/app/(app)/checkout/result/page.tsx",
       "path": "/checkout/result",
+      "intercepted": false
+    },
+    {
+      "file": "src/app/(app)/(detail)/gift/page.tsx",
+      "path": "/gift",
       "intercepted": false
     },
     {

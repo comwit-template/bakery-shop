@@ -2,7 +2,7 @@
 
 import { Suspense, use } from "react";
 import { AppScreen } from "@/lib/components/ui/app-screen";
-import { storefrontText as text } from "@/lib/ui-text";
+import { ShopFooter } from "@/services/app/_components/shop-footer";
 import { ProductListSkeleton } from "./skeleton";
 import { Catalog } from "./catalog";
 
@@ -12,12 +12,13 @@ type Props = {
 
 export default function Products({ searchParams }: Props) {
   return (
-    <AppScreen bar="tab" title={text.pages.products}>
-      <main className="shop-section">
+    <AppScreen>
+      <main className="bh-page">
         <Suspense fallback={<ProductListSkeleton />}>
           <RouteCatalog searchParams={searchParams} />
         </Suspense>
       </main>
+      <ShopFooter />
     </AppScreen>
   );
 }

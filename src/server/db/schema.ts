@@ -24,6 +24,8 @@ export const categories = sqliteTable(
     id: id(),
     name: text("name").notNull(),
     slug: text("slug").notNull(),
+    /** `ImageAsset` JSON. 사진이 없으면 null. */
+    image: text("image"),
     ...timestamps(),
   },
   (t) => [
@@ -44,6 +46,10 @@ export const products = sqliteTable(
       .notNull()
       .default("draft"),
     images: text("images").notNull().default("[]"),
+    /** 상세페이지 본문(`ProductDetail`) JSON. */
+    detail: text("detail").notNull().default("{}"),
+    /** 선물 상자 한 칸에 담긴 사진(`ImageAsset` JSON). 있으면 상자에 담을 수 있다. */
+    boxImage: text("box_image"),
     ...timestamps(),
   },
   (t) => [
@@ -51,6 +57,9 @@ export const products = sqliteTable(
     index("products_list_idx").on(t.deletedAt, t.status, t.createdAt),
     index("products_category_idx").on(t.categoryId, t.deletedAt),
     index("products_name_idx").on(t.name),
+    index("products_box_idx")
+      .on(t.status, t.createdAt)
+      .where(sql`${t.boxImage} IS NOT NULL`),
   ],
 );
 
@@ -65,6 +74,8 @@ export const skus = sqliteTable(
     optionKey: text("option_key").notNull(),
     options: text("options").notNull().default("[]"),
     price: integer("price").notNull(),
+    /** 선물 상자의 칸 수. 0 이면 일반 상품이다. */
+    slots: integer("slots").notNull().default(0),
     onHand: integer("on_hand").notNull().default(0),
     reserved: integer("reserved").notNull().default(0),
     active: integer("active", { mode: "boolean" }).notNull().default(true),
@@ -78,6 +89,9 @@ export const skus = sqliteTable(
       "skus_stock_check",
       sql`${t.onHand} >= 0 AND ${t.reserved} >= 0 AND ${t.reserved} <= ${t.onHand}`,
     ),
+    index("skus_box_idx")
+      .on(t.slots)
+      .where(sql`${t.slots} > 0`),
     check("skus_price_check", sql`${t.price} > 0`),
   ],
 );
@@ -89,6 +103,8 @@ export const carts = sqliteTable(
     customerId: text("customer_id")
       .notNull()
       .references(() => appAuthUser.id),
+    /** 희망 도착일(`2027-01-02`, 한국 날짜). */
+    arriveOn: text("arrive_on"),
     ...timestamps(),
   },
   (t) => [uniqueIndex("carts_customer_uq").on(t.customerId)],
@@ -110,6 +126,29 @@ export const cartItems = sqliteTable(
     uniqueIndex("cart_items_sku_uq").on(t.cartId, t.skuId),
     index("cart_items_sku_idx").on(t.skuId),
     check("cart_items_quantity_check", sql`${t.quantity} BETWEEN 1 AND 99`),
+  ],
+);
+/** 장바구니의 선물 상자. 가격과 재고는 저장하지 않고 늘 지금의 SKU 로 계산한다. */
+export const cartBoxes = sqliteTable(
+  "cart_boxes",
+  {
+    id: id(),
+    cartId: text("cart_id")
+      .notNull()
+      .references(() => carts.id),
+    skuId: text("sku_id")
+      .notNull()
+      .references(() => skus.id),
+    /** 칸 순서대로 적은 SKU id 의 JSON 배열. */
+    pieces: text("pieces").notNull(),
+    message: text("message").notNull().default(""),
+    quantity: integer("quantity").notNull(),
+    ...timestamps(),
+  },
+  (t) => [
+    index("cart_boxes_cart_idx").on(t.cartId, t.deletedAt, t.createdAt),
+    index("cart_boxes_sku_idx").on(t.skuId),
+    check("cart_boxes_quantity_check", sql`${t.quantity} BETWEEN 1 AND 20`),
   ],
 );
 
@@ -150,6 +189,8 @@ export const orders = sqliteTable(
     total: integer("total").notNull(),
     shippingAddress: text("shipping_address").notNull(),
     customerEmail: text("customer_email").notNull(),
+    /** 희망 도착일(`2027-01-02`, 한국 날짜). */
+    arriveOn: text("arrive_on"),
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
     ...timestamps(),
   },
@@ -167,6 +208,37 @@ export const orders = sqliteTable(
   ],
 );
 
+/**
+ * 주문한 선물 상자. 주문할 때의 이름, 칸 순서, 문구를 그대로 남긴다.
+ * 돈과 재고는 `order_items` 의 줄(상자 하나와 과자들)이 맡고 `unit_price` 는 그 합이다.
+ */
+export const orderBoxes = sqliteTable(
+  "order_boxes",
+  {
+    id: id(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => orders.id),
+    skuId: text("sku_id")
+      .notNull()
+      .references(() => skus.id),
+    name: text("name").notNull(),
+    slots: integer("slots").notNull(),
+    /** 칸 순서대로 적은 `{ skuId, name, image }` 의 JSON 배열. */
+    pieces: text("pieces").notNull(),
+    message: text("message").notNull().default(""),
+    unitPrice: integer("unit_price").notNull(),
+    quantity: integer("quantity").notNull(),
+    ...timestamps(),
+  },
+  (t) => [
+    index("order_boxes_order_idx").on(t.orderId, t.createdAt),
+    index("order_boxes_sku_idx").on(t.skuId),
+    check("order_boxes_quantity_check", sql`${t.quantity} > 0`),
+    check("order_boxes_price_check", sql`${t.unitPrice} > 0`),
+  ],
+);
+
 export const orderItems = sqliteTable(
   "order_items",
   {
@@ -180,6 +252,8 @@ export const orderItems = sqliteTable(
     productName: text("product_name").notNull(),
     skuCode: text("sku_code").notNull(),
     options: text("options").notNull(),
+    /** 선물 상자에 들어간 줄이면 그 상자. */
+    boxId: text("box_id").references(() => orderBoxes.id),
     image: text("image"),
     unitPrice: integer("unit_price").notNull(),
     quantity: integer("quantity").notNull(),
@@ -189,6 +263,7 @@ export const orderItems = sqliteTable(
   (t) => [
     index("order_items_order_idx").on(t.orderId),
     index("order_items_sku_idx").on(t.skuId),
+    index("order_items_box_idx").on(t.boxId),
     check(
       "order_items_quantity_check",
       sql`${t.quantity} > 0 AND ${t.refundedQuantity} BETWEEN 0 AND ${t.quantity}`,

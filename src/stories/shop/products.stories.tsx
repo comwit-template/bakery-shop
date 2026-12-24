@@ -68,12 +68,17 @@ const meta = {
 } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;
+/** 머리의 메뉴에도 같은 카테고리가 있어 목록 위의 것만 고른다. */
+const filterLink = (canvasElement: HTMLElement) =>
+  within(
+    within(canvasElement).getByRole("navigation", { name: "상품 카테고리" }),
+  ).getByRole("link", { name: second.name });
 export const Categories: Story = {
   name: "검색 조건을 유지한 카테고리 변경",
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByText(product.name);
-    const next = canvas.getByRole("link", { name: second.name });
+    const next = filterLink(canvasElement);
     await expect(next).toHaveAttribute(
       "href",
       "/products?category=" +
@@ -93,16 +98,13 @@ export const PendingCategory: Story = {
     const canvas = within(canvasElement);
     await canvas.findByText(product.name);
     catalog.findAll.mockImplementationOnce(() => new Promise(() => {}));
-    await userEvent.click(canvas.getByRole("link", { name: second.name }));
+    await userEvent.click(filterLink(canvasElement));
     await waitFor(() =>
-      expect(canvas.getByRole("link", { name: second.name })).toHaveAttribute(
-        "aria-current",
-        "page",
-      ),
+      expect(filterLink(canvasElement)).toHaveAttribute("aria-current", "page"),
     );
     await expect(canvas.queryByText(product.name)).toBeNull();
     await expect(
-      canvasElement.querySelector('.shop-product-grid[aria-busy="true"]'),
+      canvasElement.querySelector('.bh-grid[aria-busy="true"]'),
     ).toBeVisible();
   },
 };

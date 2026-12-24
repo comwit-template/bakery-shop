@@ -52,7 +52,10 @@ export const checkout = {
         refundedQuantity: 0,
         refundableQuantity: item.quantity,
         image: null,
+        boxId: null,
       })),
+      boxes: cart.boxes,
+      arriveOn: cart.arriveOn,
     });
     db.orders.unshift(order);
     return {

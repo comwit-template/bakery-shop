@@ -9,7 +9,12 @@ import { eq } from "drizzle-orm";
 import { v7 as uuid } from "uuid";
 import type { Database } from "@/server/db";
 import * as schema from "@/server/db/schema";
-import type { CheckoutInput, ProductInput, RefundInput } from "@/lib/commerce";
+import {
+  emptyProductDetail,
+  type CheckoutInput,
+  type ProductInput,
+  type RefundInput,
+} from "@/lib/commerce";
 import type { TossPayment } from "@/server/payments";
 
 const context = vi.hoisted(() => ({
@@ -70,11 +75,14 @@ const draft: ProductInput = {
   description: "",
   status: "active",
   images: [],
+  detail: emptyProductDetail(),
+  boxImage: null,
   skus: [
     {
       code: "TEE-M",
       options: [{ name: "size", value: "M" }],
       price: 10000,
+      slots: 0,
       active: true,
     },
   ],
@@ -454,6 +462,7 @@ describe("payment reconciliation and refunds", () => {
           code: "TEE-L",
           options: [{ name: "size", value: "L" }],
           price: 10000,
+          slots: 0,
           active: true,
         },
       ],

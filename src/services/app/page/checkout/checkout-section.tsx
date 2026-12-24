@@ -12,6 +12,8 @@ import { Input } from "@/lib/components/ui/input";
 import { formatMoney, addressSchema } from "@/lib/commerce";
 import { toast } from "@/lib/components/ui/toast";
 import { newRequestKey } from "@/lib/commerce-state";
+import { CartSummary } from "@/services/app/page/cart/summary";
+import { OrderLines } from "./order-lines";
 
 export function CheckoutSection() {
   const [session, setSession] = useState<WidgetSession | null>(null);
@@ -20,7 +22,13 @@ export function CheckoutSection() {
     cart: member ? s.cart.load(member.id) : s.cart,
     busy: s.isSaving || s.cart.isLoading,
   }));
-  const { items = [], total = 0, shippingFee: shipping = 0 } = cart.data ?? {};
+  const {
+    items = [],
+    boxes = [],
+    arriveOn = null,
+    total = 0,
+  } = cart.data ?? {};
+  const lines = [...items, ...boxes];
   const { actions, pending, error, widget } = useCheckout((s) => ({
     actions: s.actions,
     widget: member ? s.widget.load(member.id) : s.widget,
@@ -37,13 +45,13 @@ export function CheckoutSection() {
       </div>
     );
   if (cart.isError) return <p role="alert">{cart.error}</p>;
-  if (busy && !items.length)
+  if (busy && !lines.length)
     return (
       <p className="py-16 text-center text-muted-foreground">
         장바구니를 불러오는 중입니다.
       </p>
     );
-  if (!items.length)
+  if (!cart.data || !lines.length)
     return (
       <div className="mx-auto max-w-xl space-y-5 px-5 py-12">
         <Link href="/cart">장바구니로 돌아가기</Link>
@@ -52,23 +60,14 @@ export function CheckoutSection() {
   return (
     <section className="mx-auto max-w-xl space-y-5 px-5 py-12">
       <h1 className="text-display-sm">주문서</h1>
-      {items.map((line) => (
-        <div
-          key={line.skuId}
-          className="flex items-center justify-between gap-3 border-t border-border pt-4"
-        >
-          <span>
-            {line.name}
-            <small className="block text-muted-foreground">
-              {line.optionLabel} × {line.quantity}
-            </small>
-          </span>
-          <b>{formatMoney(line.unitPrice * line.quantity)}</b>
-        </div>
-      ))}
-      <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
-        배송비<b>{formatMoney(shipping)}</b>
-      </div>
+      <OrderLines cart={cart.data} />
+      <CartSummary cart={cart.data} />
+      {cart.data.arriveProblem && (
+        <p role="alert" className="text-destructive">
+          {cart.data.arriveProblem}{" "}
+          <Link href="/cart">장바구니에서 바꾸기</Link>
+        </p>
+      )}
       {widget.isLoading ? (
         <p>결제 설정을 확인하고 있습니다.</p>
       ) : !widget.data ? (
@@ -105,6 +104,8 @@ export function CheckoutSection() {
               }
               const payload = JSON.stringify({
                 items,
+                boxes,
+                arriveOn,
                 address: result.data,
                 total,
               });
@@ -115,6 +116,13 @@ export function CheckoutSection() {
                   skuId,
                   quantity,
                 })),
+                boxes: boxes.map(({ skuId, pieces, message, quantity }) => ({
+                  skuId,
+                  pieces: pieces.map((piece) => piece.skuId),
+                  message,
+                  quantity,
+                })),
+                arriveOn,
                 expectedTotal: total,
                 address: result.data,
                 requestKey: request.current.key,
@@ -187,7 +195,8 @@ export function CheckoutSection() {
                 session.amount !== total ||
                 busy ||
                 pending ||
-                items.some((i) => !i.purchasable)
+                Boolean(cart.data.arriveProblem) ||
+                lines.some((line) => !line.purchasable)
               }
             >
               {formatMoney(total)}{" "}

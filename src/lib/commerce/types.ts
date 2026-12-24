@@ -1,5 +1,7 @@
 import type { ImageAsset } from "@/lib/image";
 import type { Address, SkuOption } from "./index";
+import type { CartBoxView, GiftBoxView } from "./gift-box";
+import type { ProductDetail } from "./product-detail";
 export type SkuView = {
   id: string;
   code: string;
@@ -7,6 +9,7 @@ export type SkuView = {
   optionLabel: string;
   price: number;
   priceLabel: string;
+  slots: number;
   onHand: number;
   reserved: number;
   available: number;
@@ -21,6 +24,8 @@ export type ProductView = {
   status: "draft" | "active" | "archived";
   statusLabel: string;
   images: ImageAsset[];
+  detail: ProductDetail;
+  boxImage: ImageAsset | null;
   skus: SkuView[];
   priceLabel: string;
   createdLabel: string;
@@ -38,6 +43,8 @@ export type OrderSummary = {
   fulfillmentLabel: string;
   total: number;
   totalLabel: string;
+  /** 희망 도착일(`2027-01-02`). */
+  arriveOn: string | null;
   createdLabel: string;
   expiresLabel: string;
 };
@@ -77,7 +84,10 @@ export type OrderView = OrderSummary & {
     refundedQuantity: number;
     refundableQuantity: number;
     image: ImageAsset | null;
+    /** 선물 상자에 들어간 줄이면 그 상자의 id. */
+    boxId: string | null;
   }[];
+  boxes: GiftBoxView[];
   payment: PaymentView | null;
   refunds: {
     id: string;
@@ -99,7 +109,12 @@ export type InventoryView = SkuView & {
   productName: string;
   productId: string;
 };
-export type CategoryView = { id: string; name: string; slug: string };
+export type CategoryView = {
+  id: string;
+  name: string;
+  slug: string;
+  image: ImageAsset | null;
+};
 export type MovementView = {
   id: string;
   quantity: number;
@@ -142,6 +157,8 @@ export type SettingsView = {
 export type CartView = {
   items: {
     skuId: string;
+    productId: string;
+    image: ImageAsset | null;
     name: string;
     optionLabel: string;
     quantity: number;
@@ -150,6 +167,10 @@ export type CartView = {
     priceLabel: string;
     purchasable: boolean;
   }[];
+  boxes: CartBoxView[];
+  arriveOn: string | null;
+  /** 골라 둔 도착일로 보낼 수 없게 된 까닭. */
+  arriveProblem: string | null;
   subtotal: number;
   shippingFee: number;
   total: number;

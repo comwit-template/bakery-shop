@@ -1,6 +1,7 @@
 import "server-only";
 export * as catalogRepository from "./catalog";
 export * as cartRepository from "./cart";
+export * as giftRepository from "./gift";
 export * as orderRepository from "./orders";
 export * as paymentRepository from "./payments";
 export * as operationsRepository from "./operations";

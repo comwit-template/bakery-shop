@@ -3,8 +3,13 @@ import { useState } from "react";
 import { Button } from "@/lib/components/ui/button";
 import { Input } from "@/lib/components/ui/input";
 import { Checkbox } from "@/lib/components/ui/checkbox";
+import { QuantityStepper } from "@/lib/components/quantity-stepper";
 import { TextField } from "@/lib/components/ui/text-field";
-import type { OrderView, RefundInput } from "@/lib/commerce";
+import {
+  summarizePieces,
+  type OrderView,
+  type RefundInput,
+} from "@/lib/commerce";
 export function RefundForm({
   order,
   busy,
@@ -20,6 +25,23 @@ export function RefundForm({
   const [restock, setRestock] = useState(
     order.fulfillmentStatus === "unfulfilled",
   );
+  const rows = [
+    ...order.boxes.map((box) => ({
+      id: box.id,
+      name: box.name,
+      optionLabel: summarizePieces(box.pieces),
+      refundableQuantity: Math.min(
+        ...order.items
+          .filter((item) => item.boxId === box.id)
+          .map((item) =>
+            Math.floor(
+              item.refundableQuantity / (item.quantity / box.quantity),
+            ),
+          ),
+      ),
+    })),
+    ...order.items.filter((item) => !item.boxId),
+  ];
   return (
     <form
       className="space-y-4"
@@ -27,7 +49,11 @@ export function RefundForm({
         e.preventDefault();
         const items: RefundInput["items"] = [];
         for (const item of order.items) {
-          const quantity = quantities[item.id] ?? 0;
+          // 상자는 통째로 환불한다. 상자 하나에 든 만큼씩 줄마다 나눠 보낸다.
+          const box = order.boxes.find(({ id }) => id === item.boxId);
+          const quantity = box
+            ? (quantities[box.id] ?? 0) * (item.quantity / box.quantity)
+            : (quantities[item.id] ?? 0);
           if (quantity > 0) items.push({ orderItemId: item.id, quantity });
         }
         onRefund({
@@ -41,29 +67,22 @@ export function RefundForm({
     >
       <h3 className="text-title-md">환불 수량</h3>
 
-      {order.items.map((item) => (
+      {rows.map((item) => (
         <div key={item.id} className="flex items-center justify-between gap-3">
-          <label htmlFor={`refund-${item.id}`} className="text-body-sm">
+          <p className="text-body-sm">
             {item.name} · {item.optionLabel}
             <span className="block text-caption text-muted-foreground">
               환불 가능 {item.refundableQuantity}개
             </span>
-          </label>
-          <Input
-            id={`refund-${item.id}`}
-            className="w-24"
-            type="number"
+          </p>
+          <QuantityStepper
+            label={`${item.name} 환불 수량`}
             min={0}
             max={item.refundableQuantity}
-            step={1}
             value={quantities[item.id] ?? 0}
-            onChange={(e) =>
-              setQuantities({
-                ...quantities,
-                [item.id]: Number(e.target.value),
-              })
+            onChange={(quantity) =>
+              setQuantities({ ...quantities, [item.id]: quantity })
             }
-            disabled={!item.refundableQuantity}
           />
         </div>
       ))}

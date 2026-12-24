@@ -2,6 +2,7 @@ import { model, query, keepPreviousData } from "@comwit/state";
 import { adminCatalog } from "@/services/admin/api/catalog";
 import {
   emptyPage,
+  emptyProductDetail,
   type ProductInput,
   type ProductView,
   type CategoryView,
@@ -15,7 +16,9 @@ export const freshDraft = (): ProductInput => ({
   description: "",
   status: "draft",
   images: [],
-  skus: [{ code: "", price: 0, options: [], active: true }],
+  detail: emptyProductDetail(),
+  boxImage: null,
+  skus: [{ code: "", price: 0, slots: 0, options: [], active: true }],
 });
 export const catalog = model<CatalogState>({
   list: query<Pageable<ProductView>, ListArgs>({

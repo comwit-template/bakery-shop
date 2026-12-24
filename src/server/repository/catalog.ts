@@ -12,13 +12,11 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { config } from "@/server/config";
 import { getDb } from "@/server/db";
 import {
   categories,
   inventoryMovements,
   orderItems,
-  mediaAssets,
   products,
   skus,
 } from "@/server/db/schema";
@@ -32,6 +30,7 @@ import {
 import {
   audit,
   ensure,
+  ensureUploaded,
   offset,
   paginate,
   stamp,
@@ -146,28 +145,11 @@ export async function save(input: ProductInput, actorId: string) {
         );
       ensure(category, "유효한 카테고리를 선택해주세요.");
     }
-    for (const image of input.images) {
-      const base = config.COMWIT_STORAGE_PUBLIC_BASE_URL?.replace(/\/$/, "");
-      ensure(
-        base && image.url.startsWith(`${base}/products/`),
-        "업로드한 상품 이미지만 사용할 수 있습니다.",
-      );
-      const key = decodeURIComponent(image.url.slice(base.length + 1));
-      const [asset] = await tx
-        .select()
-        .from(mediaAssets)
-        .where(
-          and(
-            eq(mediaAssets.storageKey, key),
-            eq(mediaAssets.status, "ready"),
-            isNull(mediaAssets.deletedAt),
-          ),
-        );
-      ensure(
-        asset?.image === JSON.stringify(image),
-        "검증이 완료된 이미지를 선택해주세요.",
-      );
-    }
+    await ensureUploaded(tx, [
+      ...input.images,
+      ...input.detail.scenes.map((scene) => scene.image),
+      ...(input.boxImage ? [input.boxImage] : []),
+    ]);
     const data = {
       name: input.name,
       slug: input.slug,
@@ -175,6 +157,8 @@ export async function save(input: ProductInput, actorId: string) {
       categoryId: input.categoryId,
       status: input.status,
       images: JSON.stringify(input.images),
+      detail: JSON.stringify(input.detail),
+      boxImage: input.boxImage ? JSON.stringify(input.boxImage) : null,
       ...updated(),
     };
     const [duplicate] = await tx
@@ -222,6 +206,7 @@ export async function save(input: ProductInput, actorId: string) {
         optionKey: optionKey(item.options),
         options: JSON.stringify(item.options),
         price: item.price,
+        slots: item.slots,
         active: item.active,
         ...updated(),
       };
@@ -283,12 +268,20 @@ export async function findCategories() {
     .select()
     .from(categories)
     .where(isNull(categories.deletedAt))
-    .orderBy(asc(categories.name));
+    .orderBy(asc(categories.createdAt), asc(categories.id));
 }
 export async function saveCategory(input: CategoryInput, actorId: string) {
   const db = await getDb();
   return atomic(async (tx, add) => {
     const id = input.id ?? uuid();
+    if (input.image) await ensureUploaded(tx, [input.image]);
+    const data = {
+      name: input.name,
+      slug: input.slug,
+      ...(input.image === undefined
+        ? {}
+        : { image: input.image && JSON.stringify(input.image) }),
+    };
     const [duplicate] = await tx
       .select()
       .from(categories)
@@ -305,16 +298,11 @@ export async function saveCategory(input: CategoryInput, actorId: string) {
       add(
         tx
           .update(categories)
-          .set({ name: input.name, slug: input.slug, ...updated() })
+          .set({ ...data, ...updated() })
           .where(eq(categories.id, id)),
       );
       ensure(rows.length, "카테고리를 찾을 수 없습니다.");
-    } else
-      add(
-        tx
-          .insert(categories)
-          .values({ id, name: input.name, slug: input.slug, ...stamp() }),
-      );
+    } else add(tx.insert(categories).values({ id, ...data, ...stamp() }));
     add(audit(tx, actorId, "category.saved", id));
     return id;
   });

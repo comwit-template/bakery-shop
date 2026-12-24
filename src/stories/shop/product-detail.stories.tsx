@@ -10,7 +10,7 @@ import ProductDetail, {
 } from "@/services/app/page/product-detail";
 import Products from "@/services/app/page/products";
 import { catalog } from "../mocks/app-api/catalog";
-import { product } from "../fixtures";
+import { product, sampleStore } from "../fixtures";
 
 /** 정식 라우트 `products/[id]` 와 같은 경계: 상세 뼈대 fallback 안에서 뷰 하나가 `.suspend(id)` 한다. */
 function Route({ productId }: { productId: string | undefined }) {
@@ -50,8 +50,7 @@ function FromList({ productId }: { productId: string }) {
   return (
     <div
       onClickCapture={(event) => {
-        if (!(event.target as HTMLElement).closest(".shop-product-grid a"))
-          return;
+        if (!(event.target as HTMLElement).closest(".bh-grid a")) return;
         event.preventDefault();
         setOpened(true);
       }}
@@ -89,6 +88,12 @@ export const Default: Story = {
   },
 };
 
+export const Sample: Story = {
+  name: "상세페이지 본문과 옵션 사진",
+  args: { productId: sampleStore.products[0].id },
+  parameters: { apiMock: { data: sampleStore } },
+};
+
 export const LongProduct: Story = {
   name: "긴 상품 설명 · 하단 구매 바",
   parameters: {
@@ -119,7 +124,10 @@ export const Seeded: Story = {
     await userEvent.click(
       await canvas.findByRole("link", { name: new RegExp(product.name) }),
     );
-    const heading = await canvas.findByRole("heading", { name: product.name });
+    const heading = await canvas.findByRole("heading", {
+      level: 1,
+      name: product.name,
+    });
     await expect(heading).toBeVisible();
     // 상세 API 가 응답하지 않으니 seed 가 그린 부분 상태(`isPartial` → aria-busy)가 유지되어야 한다.
     await expect(heading.closest("main")).toHaveAttribute("aria-busy", "true");
