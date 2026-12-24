@@ -1,0 +1,292 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./comwit-tokens.css";
+
+/* ════════════════════════════════════════════════════════════════
+   프로젝트 테마 — comwit-tokens.css 의 L0 값을 여기서 덮는다. 컴포넌트 파일은 손대지 않는다.
+
+   :root {
+     --brand: #0b68ba;          버튼·링크·포커스·선택 표식 전부
+     --brand-strong: #08528f;   hover
+     --radius-scale: 0.6;       모든 반경을 한 번에
+   }
+
+   전역 요소 규칙(button, h1 …)은 @layer base 안에 둔다. 레이어 밖 규칙은
+   Tailwind 유틸을 이겨 컴포넌트의 눌림·포커스 링·서체를 조용히 바꾼다.
+   ════════════════════════════════════════════════════════════════ */
+
+@layer base {
+  /* 스크롤바 자리를 늘 잡아 둔다 — 페이지가 스크롤되든 아니든 폭이 같다. 다이얼로그 스크롤 잠금
+     (react-remove-scroll)은 스크롤바 폭만큼 margin 을 더하는데 거터가 이미 그 자리를 잡고 있으니 되돌린다.
+     레이어 안 !important 가 라이브러리의 레이어 밖 !important 를 이긴다. */
+  html {
+    scrollbar-gutter: stable;
+  }
+  html body[data-scroll-locked] {
+    margin-right: 0 !important;
+  }
+}
+
+/* Storefront layout only. Data and all imagery come from the administrator. */
+.shop-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 18px max(20px, calc((100vw - 1280px) / 2));
+  padding-top: calc(18px + env(safe-area-inset-top));
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
+}
+[data-pwa-install-banner] + .shop-header {
+  padding-top: 14px;
+}
+.shop-wordmark {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.shop-header nav {
+  display: flex;
+  gap: 32px;
+  font-size: 14px;
+}
+.shop-home {
+  max-width: 1440px;
+  margin: auto;
+}
+.shop-banners {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+.shop-banner {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+}
+.shop-banner img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 640px;
+  object-fit: contain;
+}
+.shop-categories {
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  padding: 22px max(20px, calc((100% - 1280px) / 2));
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.shop-section {
+  width: 100%;
+  max-width: 1320px;
+  margin: auto;
+  padding: 32px 20px;
+}
+.shop-section > h2 {
+  font-size: 24px;
+  font-weight: 650;
+  margin-bottom: 24px;
+}
+.shop-page-title {
+  font-size: 28px;
+  font-weight: 650;
+  margin-bottom: 28px;
+}
+.shop-product-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 36px 20px;
+}
+.shop-search {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 28px;
+  max-width: 560px;
+}
+.shop-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 64px;
+  max-width: 1280px;
+  margin: auto;
+  padding: 40px 24px 80px;
+}
+.shop-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.shop-gallery img {
+  width: 100%;
+  height: auto;
+}
+.shop-product-info h1 {
+  font-size: 28px;
+  font-weight: 650;
+}
+.shop-price {
+  margin-top: 18px;
+  font-size: 22px;
+  font-weight: 600;
+}
+.shop-description {
+  white-space: pre-line;
+  line-height: 1.8;
+  margin-top: 28px;
+  color: var(--soft-foreground);
+}
+.shop-options {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 32px;
+}
+.shop-options legend {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.shop-purchase-actions {
+  display: flex;
+  gap: 12px;
+}
+.shop-purchase-actions > * {
+  flex: 1;
+}
+/* Give sticky actions a full-height parent even on a short product.
+   The action row owns the bottom inset and reserves its own space in flow. */
+.shop-product-screen:has(.shop-buy-bar) {
+  padding-bottom: 0;
+}
+.shop-product-screen > div:has(> .shop-detail[data-mobile]),
+.shop-detail[data-mobile] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.shop-detail[data-mobile] {
+  width: 100%;
+  gap: 0;
+  margin: 0 auto;
+  padding: 0;
+}
+.shop-buy-bar {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  flex: none;
+  z-index: var(--z-appbar);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 12px max(20px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  background: var(--background);
+  border-top: 1px solid var(--border);
+}
+.shop-cart-list > li {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--border);
+}
+.shop-cart-list > li > div {
+  flex: 1;
+}
+.shop-cart-list input {
+  width: 80px;
+}
+.shop-cart-total {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 24px;
+  padding: 28px 0;
+}
+.shop-order-list li a {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--border);
+}
+.shop-auth {
+  max-width: 460px;
+  margin: auto;
+  padding: 40px 24px;
+}
+.shop-empty {
+  padding: 40px 0;
+  display: grid;
+  gap: 24px;
+}
+.shop-loading {
+  padding: 32px;
+}
+@media (max-width: 768px) {
+  .shop-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 12px;
+  }
+  .shop-section {
+    padding: 24px 16px;
+  }
+  .shop-header {
+    padding: calc(14px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 14px max(20px, env(safe-area-inset-left));
+  }
+  .shop-wordmark {
+    font-size: 20px;
+  }
+  .shop-detail {
+    display: block;
+    padding: 0;
+  }
+  .shop-detail > .shop-gallery,
+  .shop-detail > .shop-product-info {
+    flex: none;
+  }
+  .shop-product-info {
+    padding: 24px 20px;
+  }
+  .shop-gallery {
+    flex-direction: row;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 0;
+  }
+  .shop-gallery img {
+    flex: 0 0 100%;
+    min-width: 0;
+    scroll-snap-align: start;
+    object-fit: contain;
+  }
+  .shop-categories {
+    padding: 18px 16px;
+    gap: 20px;
+  }
+  .shop-page-title {
+    font-size: 24px;
+  }
+}
+.shop-filters {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-block: 3px;
+  margin-bottom: 20px;
+}
+.shop-filters a {
+  flex-shrink: 0;
+  padding: 9px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--muted);
+  color: var(--foreground);
+}
+.shop-filters a[aria-current] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
