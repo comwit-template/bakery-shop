@@ -6,6 +6,8 @@ import {
   cartBoxes,
   cartItems,
   carts,
+  orderBoxes,
+  orderItems,
   products,
   skus,
 } from "@/server/db/schema";
@@ -17,8 +19,15 @@ import {
   koreaToday,
   stockDemand,
   type CartBoxInput,
+  type GiftPieceView,
 } from "@/lib/commerce";
-import { ensure, shopSettings, stamp, updated } from "./commerce-support";
+import {
+  ensure,
+  shopSettings,
+  stamp,
+  updated,
+  type Executor,
+} from "./commerce-support";
 import {
   checkArrival,
   checkBox,
@@ -311,4 +320,79 @@ export async function setArrival(customerId: string, date: string | null) {
         .where(eq(carts.id, cart.id)),
     );
   });
+}
+/**
+ * Takes the lines of a paid order out of the customer's cart. Stage it in the batch that
+ * approves the payment, so a failed or abandoned payment leaves the cart as it was.
+ * Only the ordered quantity leaves: what the customer added while paying stays.
+ * Pastries inside a box never touch the loose lines; a box leaves with its own row.
+ */
+export async function removeOrdered(
+  tx: Executor,
+  add: AddStatement,
+  order: { id: string; customerId: string },
+) {
+  const [cart] = await tx
+    .select()
+    .from(carts)
+    .where(eq(carts.customerId, order.customerId));
+  if (!cart) return;
+  const loose = await tx
+    .select({ skuId: orderItems.skuId, quantity: orderItems.quantity })
+    .from(orderItems)
+    .where(and(eq(orderItems.orderId, order.id), isNull(orderItems.boxId)));
+  const boxes = await tx
+    .select()
+    .from(orderBoxes)
+    .where(eq(orderBoxes.orderId, order.id));
+  const lines = await tx
+    .select()
+    .from(cartItems)
+    .where(and(eq(cartItems.cartId, cart.id), isNull(cartItems.deletedAt)));
+  const saved = await tx
+    .select()
+    .from(cartBoxes)
+    .where(and(eq(cartBoxes.cartId, cart.id), isNull(cartBoxes.deletedAt)));
+  let left = 0;
+  const after = (quantity: number, bought: number) => {
+    const rest = Math.max(0, quantity - bought);
+    left += rest;
+    return rest
+      ? { quantity: rest, ...updated() }
+      : { deletedAt: new Date(), ...updated() };
+  };
+  for (const line of lines) {
+    const bought = loose
+      .filter((item) => item.skuId === line.skuId)
+      .reduce((sum, item) => sum + item.quantity, 0);
+    const change = after(line.quantity, bought);
+    if (bought)
+      add(tx.update(cartItems).set(change).where(eq(cartItems.id, line.id)));
+  }
+  // 상자는 크기, 칸 순서, 카드 문구가 같은 것끼리 짝을 짓는다.
+  const key = (skuId: string, pieces: string[], message: string) =>
+    JSON.stringify([skuId, pieces, message]);
+  const paid = new Map<string, number>();
+  for (const box of boxes) {
+    const pieces = (JSON.parse(box.pieces) as GiftPieceView[]).map(
+      (piece) => piece.skuId,
+    );
+    const id = key(box.skuId, pieces, box.message);
+    paid.set(id, (paid.get(id) ?? 0) + box.quantity);
+  }
+  for (const box of saved) {
+    const id = key(box.skuId, JSON.parse(box.pieces) as string[], box.message);
+    const bought = Math.min(box.quantity, paid.get(id) ?? 0);
+    const change = after(box.quantity, bought);
+    if (!bought) continue;
+    paid.set(id, paid.get(id)! - bought);
+    add(tx.update(cartBoxes).set(change).where(eq(cartBoxes.id, box.id)));
+  }
+  if (!left && cart.arriveOn)
+    add(
+      tx
+        .update(carts)
+        .set({ arriveOn: null, ...updated() })
+        .where(eq(carts.id, cart.id)),
+    );
 }

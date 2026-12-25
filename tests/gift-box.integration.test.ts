@@ -409,6 +409,35 @@ describe("gift box order", () => {
     expect(await stock(honey)).toEqual({ onHand: 3, reserved: 0 });
     expect(await stock(box4)).toEqual({ onHand: 4, reserved: 0 });
   });
+  it("takes only the paid boxes and loose pastries out of the cart", async () => {
+    await cart.saveBox(customer.id, box({ quantity: 2 }));
+    await cart.saveBox(
+      customer.id,
+      box({ pieces: Array(4).fill(butter), message: "" }),
+    );
+    await cart.setQuantity(customer.id, butter, 2);
+    const { arriveOn: _date, ...paid } = box();
+    await pay(
+      checkout({ boxes: [paid], items: [{ skuId: butter, quantity: 1 }] }),
+    );
+    // 상자 안의 버터는 낱개로 담은 버터에서 빼지 않는다.
+    const left = await cart.find(customer.id);
+    expect(left.items.map((line) => line.item.quantity)).toEqual([1]);
+    expect(left.boxes.map((line) => [line.message, line.quantity])).toEqual([
+      ["고마워요", 1],
+      ["", 1],
+    ]);
+    expect(left.arriveOn).toBe(arriveOn);
+  });
+  it("empties the cart and its arrival date when everything was paid", async () => {
+    await cart.saveBox(customer.id, box());
+    await pay(checkout());
+    expect(await cart.find(customer.id)).toMatchObject({
+      items: [],
+      boxes: [],
+      arriveOn: null,
+    });
+  });
   it("gives the stock back when the order is cancelled", async () => {
     const order = await orders.create(checkout(), customer);
     expect(await stock(honey)).toEqual({ onHand: 5, reserved: 2 });

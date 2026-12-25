@@ -33,5 +33,6 @@ export {
   type AdminNavItem,
   type AdminNavGroup,
 } from "./admin-shell";
+export { FileButton } from "./file-button";
 export { ImageField } from "./image-field";
 export { useImageUpload } from "./use-image-upload";
