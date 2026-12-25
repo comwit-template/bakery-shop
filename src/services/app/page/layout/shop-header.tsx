@@ -26,13 +26,20 @@ export function ShopHeader() {
 
 /** 띠 안내와 메뉴는 같은 홈 내용으로 그린다. 기다리는 동안과 홈 내용을 못 받았을 때도 가게 이름과 도구는 보인다. */
 function StoreHeader({ desktop }: { desktop: boolean }) {
-  const plain = <StoreNavigation desktop={desktop} home={null} />;
   return (
-    <Recover fallback={plain}>
-      <Suspense fallback={plain}>
+    <Recover fallback={<PlainHeader desktop={desktop} />}>
+      <Suspense fallback={<StoreNavigation desktop={desktop} home={null} />}>
         <LoadedHeader desktop={desktop} />
       </Suspense>
     </Recover>
+  );
+}
+
+/** 홈 내용을 못 받았을 때. 띠와 콘텐츠 메뉴만 빠지고 품목은 따로 불러 남긴다. */
+function PlainHeader({ desktop }: { desktop: boolean }) {
+  const categories = useCatalog((s) => s.categories.load()).data;
+  return (
+    <StoreNavigation desktop={desktop} home={null} categories={categories} />
   );
 }
 
@@ -49,9 +56,11 @@ function LoadedHeader({ desktop }: { desktop: boolean }) {
 function StoreNavigation({
   desktop,
   home,
+  categories = home?.categories,
 }: {
   desktop: boolean;
   home: StorefrontView | null;
+  categories?: StorefrontView["categories"];
 }) {
   return (
     <header className="bh-header">
@@ -63,7 +72,7 @@ function StoreNavigation({
         {desktop && (
           <nav aria-label="쇼핑 메뉴" className="bh-menu">
             <Link href="/products">전체</Link>
-            {home?.categories.map((category) => (
+            {categories?.map((category) => (
               <Link
                 key={category.id}
                 href={`/products?category=${category.id}`}
