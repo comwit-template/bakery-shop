@@ -75,6 +75,21 @@ export const Empty: Story = {
   name: "등록 콘텐츠 없음",
   parameters: { apiMock: { mode: "empty" } },
 };
+/** 홈 내용을 못 받아도 머리글과 바닥글, 과자 고르기는 쓸 수 있다. */
+export const Unavailable: Story = {
+  name: "홈 정보를 못 받음",
+  parameters: { apiMock: { mode: "error" } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "홈을 불러오지 못했어요.",
+    );
+    await expect(
+      canvas.getByRole("link", { name: "과자 고르기" }),
+    ).toBeVisible();
+    await expect(canvas.getByText("전체 과자")).toBeVisible();
+  },
+};
 export const Loading: Story = {
   name: "불러오는 중",
   parameters: { apiMock: { mode: "loading" } },

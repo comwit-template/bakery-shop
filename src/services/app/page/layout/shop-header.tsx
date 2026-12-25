@@ -6,6 +6,7 @@ import { useMobile } from "@comwit/ui";
 import { useCart } from "@/services/app/state/cart";
 import { useCatalog } from "@/services/app/state/catalog";
 import { useUser } from "@/services/app/state/user";
+import { Recover } from "@/lib/components/recover";
 import type { StorefrontView } from "@/lib/storefront";
 import { shopInfo } from "@/lib/shop-info";
 import { contentMenus } from "@/lib/ui-text";
@@ -23,12 +24,15 @@ export function ShopHeader() {
   return <StoreHeader desktop={!isMobile} />;
 }
 
-/** 띠 안내와 메뉴는 같은 홈 내용으로 그린다. 기다리는 동안에도 가게 이름과 도구는 보인다. */
+/** 띠 안내와 메뉴는 같은 홈 내용으로 그린다. 기다리는 동안과 홈 내용을 못 받았을 때도 가게 이름과 도구는 보인다. */
 function StoreHeader({ desktop }: { desktop: boolean }) {
+  const plain = <StoreNavigation desktop={desktop} home={null} />;
   return (
-    <Suspense fallback={<StoreNavigation desktop={desktop} home={null} />}>
-      <LoadedHeader desktop={desktop} />
-    </Suspense>
+    <Recover fallback={plain}>
+      <Suspense fallback={plain}>
+        <LoadedHeader desktop={desktop} />
+      </Suspense>
+    </Recover>
   );
 }
 

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Recover } from "@/lib/components/recover";
 import { shopInfo } from "@/lib/shop-info";
 import { sampleShop } from "@/lib/shop-mode";
 import { contentMenus, helpMenus } from "@/lib/ui-text";
@@ -16,9 +17,11 @@ export function ShopFooter() {
           <nav aria-label="바로 가기">
             <Link href="/products">전체 과자</Link>
             <Link href="/gift">선물 상자</Link>
-            <Suspense fallback={null}>
-              <ContentLinks />
-            </Suspense>
+            <Recover fallback={null}>
+              <Suspense fallback={null}>
+                <ContentLinks />
+              </Suspense>
+            </Recover>
             <Link href="/account/orders">주문 내역</Link>
           </nav>
         </div>

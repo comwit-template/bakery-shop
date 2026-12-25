@@ -18,6 +18,7 @@ import { useCatalog } from "@/services/app/state/catalog";
 import { useUser } from "@/services/app/state/user";
 import { AppScreen } from "@/lib/components/ui/app-screen";
 import { Button } from "@/lib/components/ui/button";
+import { Recover } from "@/lib/components/recover";
 import { sampleShop } from "@/lib/shop-mode";
 import { ShopFooter } from "@/services/app/_components/shop-footer";
 type Row = {
@@ -45,8 +46,13 @@ const shop: Row[] = [
   { href: "/faq", label: "자주 묻는 것", icon: CircleHelp, menu: "faqs" },
 ];
 
-function Rows({ rows }: { rows: Row[] }) {
+function ContentRows({ rows }: { rows: Row[] }) {
   const menus = useCatalog((s) => s.home.suspend()).data?.menus;
+  return <Rows rows={rows} menus={menus} />;
+}
+
+/** `menus` 가 없으면 늘 있는 줄만 나온다. */
+function Rows({ rows, menus }: { rows: Row[]; menus?: StorefrontMenus }) {
   return (
     <ul className="bh-orders">
       {rows
@@ -84,9 +90,11 @@ export default function Account() {
                 남아요.
               </p>
             )}
-            <Suspense fallback={<div className="min-h-64" />}>
-              <Rows rows={mine} />
-            </Suspense>
+            <Recover fallback={<Rows rows={mine} />}>
+              <Suspense fallback={<div className="min-h-64" />}>
+                <ContentRows rows={mine} />
+              </Suspense>
+            </Recover>
             {!sampleShop && (
               <Button
                 variant="outline"
@@ -107,9 +115,11 @@ export default function Account() {
             </Button>
           </div>
         )}
-        <Suspense fallback={null}>
-          <Rows rows={shop} />
-        </Suspense>
+        <Recover fallback={null}>
+          <Suspense fallback={null}>
+            <ContentRows rows={shop} />
+          </Suspense>
+        </Recover>
       </main>
       <ShopFooter />
     </AppScreen>
