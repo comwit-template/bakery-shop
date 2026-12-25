@@ -52,8 +52,9 @@ Run only the missing steps. Never print environment values.
    If the database already holds other tables, stop and ask.
 7. **Copy the shop.** Run `pnpm seed:catalog`. It uploads the photos and registers the
    categories, products with their detail pages, options, box slots and stock, banners,
-   home sections and the gift settings (closed days, preparation days, card phrases). It
-   never overwrites a product the owner edited, a saved home or saved gift settings.
+   home sections and the gift settings (closed days, preparation days, card phrases), then
+   the coupons, events, magazine, notices and FAQs. It never overwrites what the owner
+   edited, a saved home or saved gift settings, or brings back what was deleted.
 8. **Settings.** Put these in the local `.env` and in `upsert_envs`:
    `NEXT_PUBLIC_SHOP_MODE=live`, `APP_URL` and `SITE_URL` (the deployed address in
    `upsert_envs`, see Deploy step 1 in `AGENTS.md`; the local one in `.env`, without
@@ -77,6 +78,9 @@ certifications, origins or allergens; leave out what is unknown and list it at t
 | Name and logo text, one-line intro, contact, address, opening hours, business numbers | `src/lib/shop-info.ts`. Header, footer, app name and tab titles follow it. |
 | Tab titles and search descriptions | `title` in `src/lib/seo/site-config.ts`, `metadata` in `src/app/(app)/(top-level)/products/page.tsx` and `src/app/(app)/(detail)/gift/page.tsx` |
 | Categories, products, prices, detail pages, banners, home sections | `src/lib/sample-shop/items.ts`. Replace the sample products; do not mix them with real ones. A banner's `color` matches the edge of its photo. |
+| Ingredients, origins, allergens | `made` and `allergy` of each pastry and the `labels(...)` line of each set in the same file. Ask for the real ingredients, their origins, what else is baked in the same place, and which food business the owner registered. Food sold online also needs the maker and address, the size, nutrition when it applies and a phone number: add the missing ones to `facts`. Never guess an origin or write "free from". |
+| Events, coupons, magazine, notices, FAQs, top announcement | `src/lib/sample-shop/content-items.ts`. Write them for the business and its products. Delivery, storage, exchange and coupon rules must be the owner's real rules: ask once, and delete a coupon or event the owner will not honour. Dates are days from today, so the copy starts on the day `seed:catalog` runs. |
+| What a review asks | `reviewFields` in `src/lib/shop-info.ts`. Never write reviews. |
 | Gift boxes | `gift-box` in the same file: one variant per box size with `slots` and price. Without gift boxes, remove that product, every `boxImage` and the `/gift` links in `shop-header.tsx`, `shop-footer.tsx`, `page/cart` and `page/account`. |
 | Closed days, preparation days, card phrases | `gift` at the end of the same file |
 | Words such as 과자 | `src/lib/ui-text.ts`, `src/services/app/page/layout/app-tabs.ts` (bottom tab names), then `grep -rn "과자\|구움" src/services src/app` |
@@ -100,12 +104,13 @@ certifications, origins or allergens; leave out what is unknown and list it at t
 - What still uses the sample: photos, texts and details the owner did not give.
 - The live shop looks like the one just checked. Give the full admin address and say where things are:
   상품과 SKU → 수정 for photos, options, prices and 상세페이지; 상품과 SKU → 카테고리 관리 for
-  category names and photos; 재고 for stock; 연결 설정 for closed days, preparation days,
-  card phrases, banners and home sections.
+  category names and photos; 재고 for stock; 연결 설정 for closed days, preparation days
+  and card phrases; under 콘텐츠, 홈 화면 for the announcement line, banners and home sections, and
+  이벤트, 쿠폰, 매거진, 리뷰, 공지와 자주 묻는 것.
 - Gift boxes: a box is a SKU of 골라 담는 선물 상자 with 상자 칸 수; a pastry appears in the
   builder when its product has a 선물 상자 칸 사진. Ask for the real closed days and
   preparation days, because customers pick an arrival date from them.
-- Whatever is still a sample (prices, allergens, facts, stock, business details) must be
+- Whatever is still a sample (prices, ingredients, origins, allergens, facts, stock, business details) must be
   replaced before selling. Each detail page says so at the bottom until the
   owner clears "맨 아래 안내".
 - Orders open only after payment is set up. Until then checkout says payment is being

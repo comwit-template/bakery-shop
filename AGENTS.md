@@ -34,6 +34,9 @@ resource IDs or `DATABASE_URL`. Do not start the dev server during setup.
 - Until then, change products, detail pages, banners and home sections in
   `src/lib/sample-shop/items.ts`, pictures in `public/sample/`, and the shop name and
   business details in `src/lib/shop-info.ts`.
+- Events, coupons, magazine articles, notices, FAQs and the top announcement line are samples
+  too: `src/lib/sample-shop/content-items.ts`. Their dates are counted from today. There are
+  no sample reviews and none may be invented.
 - Before the first deployment, register `SITE_URL` with `upsert_envs` (Deploy, step 1).
   Share images need it; without it they point to `localhost`.
 - The admin address shows how to connect instead of a login (`ConnectGuide`), with the
@@ -75,7 +78,23 @@ resource IDs or `DATABASE_URL`. Do not start the dev server during setup.
 - Draw a box only with `src/lib/components/gift-box.tsx`, so the builder, cart, order
   sheet, order history and admin orders keep showing the same box.
 - One order has one arrival date (`carts.arrive_on`, `orders.arrive_on`).
-- `tests/gift-box.integration.test.ts` covers amounts, stock, refunds and dates.
+- `tests/gift-box.integration.test.ts` covers amounts, stock, refunds, dates and coupons.
+
+## Operating content
+
+`src/lib/content`, `src/lib/commerce/coupon.ts` and `src/lib/storefront.ts`:
+
+- `orders.subtotal` is the product amount after the coupon discount; the amount before it is
+  `subtotal + discount`. Only the server computes a discount, and a refund returns only what
+  was paid for that line. Never edit the CHECK constraints of existing tables.
+- A coupon for the box product counts the box and every pastry inside it; a coupon for a pastry
+  counts it loose or in a box. `discountLines` in `gift-box.ts` lists the lines in the order
+  `order_items` are written, so the shares match. Use it wherever a discount is computed.
+- The home is `sections` in the `storefront_content` document. The server sends only sections
+  that are on and have content, and `menus` tells which menu links to draw. Do not count again
+  on a screen. The gift box strip follows the first product section.
+- An event opens and closes by its period at request time. Drafts and events that have not
+  started answer as missing even by their address.
 
 ## Development Flow
 
