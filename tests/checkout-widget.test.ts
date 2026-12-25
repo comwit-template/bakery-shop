@@ -196,12 +196,23 @@ it("blocks duplicate payment requests while the SDK request is pending", async (
 it("does not deadlock on a missing initial agreement event and propagates SDK consent rejection", async () => {
   const ready = vi.fn();
   const rendered = vi.fn();
-  const release = mountPaymentWidget(settings, 26000, ["#pay", "#agree"], rendered, ready, vi.fn());
+  const release = mountPaymentWidget(
+    settings,
+    26000,
+    ["#pay", "#agree"],
+    rendered,
+    ready,
+    vi.fn(),
+  );
   await vi.waitFor(() => expect(rendered).toHaveBeenCalledOnce());
   const session = ready.mock.calls.at(-1)![0] as WidgetSession;
   expect(session).not.toBeNull();
-  mock.requestPayment.mockRejectedValueOnce(new Error("NEED_AGREEMENT_WITH_REQUIRED_TERMS"));
-  await expect(session.request(order)).rejects.toThrow("NEED_AGREEMENT_WITH_REQUIRED_TERMS");
+  mock.requestPayment.mockRejectedValueOnce(
+    new Error("NEED_AGREEMENT_WITH_REQUIRED_TERMS"),
+  );
+  await expect(session.request(order)).rejects.toThrow(
+    "NEED_AGREEMENT_WITH_REQUIRED_TERMS",
+  );
   expect(mock.requestPayment).toHaveBeenCalledOnce();
   mock.on.mock.calls[0][1]({ agreedRequiredTerms: false });
   expect(ready).toHaveBeenLastCalledWith(null);

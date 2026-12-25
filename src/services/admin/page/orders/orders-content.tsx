@@ -41,7 +41,7 @@ export function OrdersContent() {
           if (!open) orders.actions.select(null);
         }}
       >
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto !bg-card before:!hidden after:!hidden sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>주문 상세</DialogTitle>
             <DialogDescription className="sr-only">

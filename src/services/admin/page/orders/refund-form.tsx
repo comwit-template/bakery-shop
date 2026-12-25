@@ -6,6 +6,8 @@ import { Checkbox } from "@/lib/components/ui/checkbox";
 import { QuantityStepper } from "@/lib/components/quantity-stepper";
 import { TextField } from "@/lib/components/ui/text-field";
 import {
+  formatMoney,
+  refundAmount,
   summarizePieces,
   type OrderView,
   type RefundInput,
@@ -42,23 +44,31 @@ export function RefundForm({
     })),
     ...order.items.filter((item) => !item.boxId),
   ];
+  // 상자는 통째로 환불한다. 상자 하나에 든 만큼씩 줄마다 나눠 보낸다.
+  const items = order.items.flatMap((item) => {
+    const box = order.boxes.find(({ id }) => id === item.boxId);
+    const quantity = box
+      ? (quantities[box.id] ?? 0) * (item.quantity / box.quantity)
+      : (quantities[item.id] ?? 0);
+    return quantity > 0 ? [{ item, quantity }] : [];
+  });
+  // 쿠폰 할인을 뺀, 실제로 낸 금액. 서버가 같은 식으로 다시 계산한다.
+  const estimate = items.reduce(
+    (sum, { item, quantity }) =>
+      sum + refundAmount(item, Math.min(quantity, item.refundableQuantity)),
+    0,
+  );
   return (
     <form
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
-        const items: RefundInput["items"] = [];
-        for (const item of order.items) {
-          // 상자는 통째로 환불한다. 상자 하나에 든 만큼씩 줄마다 나눠 보낸다.
-          const box = order.boxes.find(({ id }) => id === item.boxId);
-          const quantity = box
-            ? (quantities[box.id] ?? 0) * (item.quantity / box.quantity)
-            : (quantities[item.id] ?? 0);
-          if (quantity > 0) items.push({ orderItemId: item.id, quantity });
-        }
         onRefund({
           orderId: order.id,
-          items,
+          items: items.map(({ item, quantity }) => ({
+            orderItemId: item.id,
+            quantity,
+          })),
           reason,
           refundShipping: shipping,
           restock,
@@ -114,6 +124,10 @@ export function RefundForm({
           required
         />
       </TextField>
+      <p className="text-body-sm">
+        상품 환불 금액 <b className="tabular-nums">{formatMoney(estimate)}</b>
+        {order.discount > 0 ? " (쿠폰 할인을 뺀 금액)" : null}
+      </p>
       <Button type="submit" variant="destructive" disabled={busy}>
         선택 항목 환불
       </Button>

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ImageAsset } from "@/lib/image";
+import type { DiscountLine } from "./coupon";
 
 export const MESSAGE_LIMIT = 60;
 export const MAX_SLOTS = 16;
@@ -41,6 +42,42 @@ export function stockDemand(items: Line[], boxes: Box[]) {
     for (const part of boxParts(box))
       add(part.skuId, part.quantity * box.quantity);
   return need;
+}
+
+/**
+ * 주문에 남는 줄. 낱개 다음에 상자마다 상자와 과자를 적는다. 쿠폰 할인도 이 줄에 나눈다.
+ * `box` 는 그 줄이 든 상자의 순서이고 낱개면 null 이다.
+ */
+export function orderLines(items: Line[], boxes: Box[]) {
+  return [
+    ...items.map(({ skuId, quantity }) => ({
+      skuId,
+      quantity,
+      box: null as number | null,
+    })),
+    ...boxes.flatMap((box, index) =>
+      boxParts(box).map((part) => ({
+        skuId: part.skuId,
+        quantity: part.quantity * box.quantity,
+        box: index as number | null,
+      })),
+    ),
+  ];
+}
+/** 할인 계산에 넣을 줄. 상자에 든 과자에는 상자의 상품도 함께 적는다. */
+export function discountLines(
+  items: Line[],
+  boxes: Box[],
+  skuOf: (skuId: string) => { productId: string; price: number },
+): DiscountLine[] {
+  return orderLines(items, boxes).map(({ skuId, quantity, box }) => ({
+    productId: skuOf(skuId).productId,
+    unitPrice: skuOf(skuId).price,
+    quantity,
+    ...(box === null
+      ? {}
+      : { boxProductId: skuOf(boxes[box].skuId).productId }),
+  }));
 }
 
 export const boxPrice = (box: number, pieces: number[]) =>

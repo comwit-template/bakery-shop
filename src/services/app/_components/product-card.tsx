@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
 import { Gift, Plus } from "lucide-react";
 import type { ProductView } from "@/lib/commerce";
 import { Button } from "@/lib/components/ui/button";
@@ -14,7 +15,14 @@ import { useUser } from "@/services/app/state/user";
  * 상품 카드(목록·홈 공용). 사진과 이름은 상세로 가는 평범한 `<Link>` 다. 상세는 detail 모델의 `seed` 가 이 항목을 찾아
  * 바로 그린다(state.ai.md → Detail seed). 옵션이 하나뿐인 과자는 사진 위 단추로 바로 담는다.
  */
-export function ProductCard({ product }: { product: ProductView }) {
+export function ProductCard({
+  product,
+  action,
+}: {
+  product: ProductView;
+  /** 고를 옵션이 여럿인 상품에 놓는 담기 단추. */
+  action?: ReactNode;
+}) {
   const image = product.images[0];
   const isBox = product.skus.some((sku) => sku.slots > 0);
   const soldOut = product.skus.every((sku) => !sku.active || !sku.available);
@@ -45,6 +53,7 @@ export function ProductCard({ product }: { product: ProductView }) {
       ) : (
         product.skus.length === 1 && !soldOut && <AddButton product={product} />
       )}
+      {action}
     </article>
   );
 }

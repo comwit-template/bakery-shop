@@ -25,9 +25,11 @@ export type SampleItem = {
 /** 견본 사진의 크기. 여기 없는 파일은 정사각형 상품 사진(1000×1000)으로 본다. */
 export function pictureSize(file: string): [width: number, height: number] {
   if (file.startsWith("banner-")) return [1800, 600];
-  if (file.startsWith("season-")) return [1000, 1250];
+  // 계절 진열과 이벤트의 휴대폰 사진(`event-*-m`)은 세로다.
+  if (/^season-|-m\.webp$/.test(file)) return [1000, 1250];
   if (file.endsWith("-cell.webp")) return [480, 480];
-  if (/-(section|touch)\.webp$|^pack-/.test(file)) return [1200, 900];
+  if (/-(section|touch)\.webp$|^(pack|event|story)-/.test(file))
+    return [1200, 900];
   return [1000, 1000];
 }
 
@@ -62,10 +64,25 @@ const packed = {
 type PieceNotes = {
   taste: string;
   weight: string;
+  /** 많이 들어간 것부터. 원산지는 실제 재료를 정한 뒤 함께 적는다. */
+  made: string;
   allergy: string;
   section: string;
   touch: [title: string, text: string];
 };
+/** 온라인에서 식품을 팔 때 상세에 있어야 하는 표시. 판매 전에 실제 재료와 원산지로 바꾼다. */
+const labels = (
+  type: string,
+  made: string,
+  allergy: string,
+): [name: string, value: string][] => [
+  ["식품 유형", type],
+  ["원재료와 원산지", `${made}. 원산지는 포장에 적어 보내요.`],
+  [
+    "알레르기 유발 재료",
+    `${allergy}. 아몬드와 호두를 쓰는 곳에서 함께 구워요.`,
+  ],
+];
 /** 낱개로 파는 구움과자. 사진 네 장(상품, 단면, 가까이, 상자 칸)의 이름이 id 를 따른다. */
 const piece = (
   id: string,
@@ -74,7 +91,7 @@ const piece = (
   price: number,
   description: string,
   pairs: string[],
-  { taste, weight, allergy, section, touch }: PieceNotes,
+  { taste, weight, made, allergy, section, touch }: PieceNotes,
   stock?: number,
 ): SampleItem => ({
   id,
@@ -108,7 +125,7 @@ const piece = (
             ["보관 방법", "실온 보관, 더 두실 때는 낱개로 냉동"],
             ["소비기한", "받은 날부터 5일, 냉동하면 21일"],
           ] as [string, string][])),
-    ["알레르기 유발 재료", `${allergy} (견본 표시)`],
+    ...labels(category === "cookie" ? "과자" : "빵류", made, allergy),
   ],
 });
 
@@ -123,6 +140,7 @@ export const items: SampleItem[] = [
     {
       taste: "태운 버터, 구운 아몬드",
       weight: "38g",
+      made: "버터, 달걀흰자, 설탕, 아몬드가루, 밀가루",
       allergy: "우유, 달걀, 밀, 아몬드",
       section: "아몬드가루를 넉넉히 넣어 속이 촘촘하고 촉촉해요.",
       touch: ["겉은 바삭, 속은 촉촉", "구운 날에는 가장자리가 특히 바삭해요."],
@@ -138,6 +156,7 @@ export const items: SampleItem[] = [
     {
       taste: "레몬, 우유 버터",
       weight: "34g",
+      made: "버터, 달걀, 밀가루, 설탕, 레몬즙",
       allergy: "우유, 달걀, 밀",
       section: "볼록한 배꼽 안쪽까지 폭신하게 부풀었어요.",
       touch: [
@@ -156,6 +175,7 @@ export const items: SampleItem[] = [
     {
       taste: "바닐라, 진한 캐러멜",
       weight: "62g",
+      made: "우유, 달걀, 설탕, 밀가루, 버터, 바닐라빈",
       allergy: "우유, 달걀, 밀",
       section: "벌집처럼 구멍이 송송 난 속이 말랑하고 쫀득해요.",
       touch: ["진한 색이 날 때까지", "골마다 윤이 돌 때까지 오래 구워요."],
@@ -172,6 +192,7 @@ export const items: SampleItem[] = [
     {
       taste: "버터, 소금",
       weight: "52g",
+      made: "버터, 밀가루, 설탕, 달걀, 소금",
       allergy: "우유, 달걀, 밀",
       section: "결이 보이게 두껍게 구워 부드럽게 부서져요.",
       touch: [
@@ -190,6 +211,7 @@ export const items: SampleItem[] = [
     {
       taste: "무화과, 태운 버터",
       weight: "42g",
+      made: "버터, 달걀흰자, 설탕, 아몬드가루, 밀가루, 말린 무화과",
       allergy: "우유, 달걀, 밀, 아몬드",
       section: "속에도 무화과를 섞어 씨가 톡톡 씹혀요.",
       touch: ["위에 얹은 무화과 한 조각", "구우면서 가장자리가 쫀득해져요."],
@@ -205,6 +227,7 @@ export const items: SampleItem[] = [
     {
       taste: "꿀, 우유 버터",
       weight: "32g",
+      made: "버터, 달걀, 밀가루, 설탕, 꿀",
       allergy: "우유, 달걀, 밀",
       section: "꿀이 들어가 다음 날에도 촉촉해요.",
       touch: ["살짝 데우면 갓 구운 맛", "전자레인지에 10초만 데워 보세요."],
@@ -220,6 +243,7 @@ export const items: SampleItem[] = [
     {
       taste: "카카오, 다크 초콜릿",
       weight: "64g",
+      made: "초콜릿, 버터, 밀가루, 설탕, 달걀, 카카오가루",
       allergy: "우유, 달걀, 밀, 대두",
       section: "속은 브라우니처럼 꾸덕해요.",
       touch: ["데우면 초콜릿이 주르륵", "전자레인지에 15초면 충분해요."],
@@ -235,6 +259,7 @@ export const items: SampleItem[] = [
     {
       taste: "구운 옥수수, 버터",
       weight: "42g",
+      made: "버터, 달걀흰자, 설탕, 아몬드가루, 밀가루, 옥수수",
       allergy: "우유, 달걀, 밀, 아몬드",
       section: "속까지 옥수수 알갱이가 콕콕 박혀 있어요.",
       touch: ["옥수수는 먼저 구워요", "물기를 날려 단맛이 진해요."],
@@ -250,7 +275,8 @@ export const items: SampleItem[] = [
     {
       taste: "흑임자, 캐러멜",
       weight: "66g",
-      allergy: "우유, 달걀, 밀",
+      made: "우유, 달걀, 설탕, 밀가루, 버터, 흑임자",
+      allergy: "우유, 달걀, 밀, 참깨(흑임자)",
       section: "흑임자가 고르게 퍼져 속이 회색빛이에요.",
       touch: ["글레이즈도 흑임자로", "껍질이 식은 다음 한 숟가락 올려요."],
     },
@@ -266,6 +292,7 @@ export const items: SampleItem[] = [
     {
       taste: "유자, 우유 버터",
       weight: "36g",
+      made: "버터, 달걀, 밀가루, 설탕, 유자청",
       allergy: "우유, 달걀, 밀",
       section: "잘게 썬 유자 껍질이 속에도 들어 있어요.",
       touch: [
@@ -284,6 +311,7 @@ export const items: SampleItem[] = [
     {
       taste: "소금 캐러멜, 태운 버터",
       weight: "44g",
+      made: "버터, 달걀흰자, 설탕, 아몬드가루, 밀가루, 생크림, 소금",
       allergy: "우유, 달걀, 밀, 아몬드",
       section: "가운데에 말랑한 캐러멜이 숨어 있어요.",
       touch: ["캐러멜은 직접 끓여요", "굳지 않고 흐르는 농도로 맞춰요."],
@@ -299,6 +327,7 @@ export const items: SampleItem[] = [
     {
       taste: "메이플, 구운 호두",
       weight: "66g",
+      made: "버터, 밀가루, 호두, 메이플 시럽, 설탕, 달걀",
       allergy: "우유, 달걀, 밀, 호두",
       section: "어디를 베어 물어도 호두가 씹혀요.",
       touch: [
@@ -317,6 +346,7 @@ export const items: SampleItem[] = [
     {
       taste: "얼그레이, 우유",
       weight: "40g",
+      made: "버터, 달걀흰자, 설탕, 아몬드가루, 밀가루, 얼그레이 찻잎, 우유",
       allergy: "우유, 달걀, 밀, 아몬드",
       section: "곱게 간 찻잎이 속까지 고르게 들어 있어요.",
       touch: ["차 한 잔과 같이", "따뜻한 홍차나 우유와 잘 어울려요."],
@@ -332,6 +362,7 @@ export const items: SampleItem[] = [
     {
       taste: "다크 초콜릿, 버터",
       weight: "40g",
+      made: "버터, 달걀, 밀가루, 설탕, 다크 초콜릿",
       allergy: "우유, 달걀, 밀, 대두",
       section: "바삭한 초콜릿과 폭신한 속이 같이 씹혀요.",
       touch: ["초콜릿은 절반만", "너무 달지 않게 끝부분만 입혀요."],
@@ -347,6 +378,7 @@ export const items: SampleItem[] = [
     {
       taste: "호지차, 캐러멜",
       weight: "65g",
+      made: "우유, 달걀, 설탕, 밀가루, 버터, 호지차",
       allergy: "우유, 달걀, 밀",
       section: "우유에 호지차를 진하게 우려 반죽해요.",
       touch: ["구수한 끝 맛", "단맛이 적어 어른들께도 좋아요."],
@@ -363,6 +395,7 @@ export const items: SampleItem[] = [
     {
       taste: "바닐라, 버터",
       weight: "30g (2개)",
+      made: "버터, 밀가루, 설탕, 달걀, 바닐라빈",
       allergy: "우유, 달걀, 밀",
       section: "입에서 모래알처럼 사르르 부서져요.",
       touch: ["가장자리 설탕이 반짝", "굵은 설탕을 굴려 바삭함을 더했어요."],
@@ -396,7 +429,7 @@ export const items: SampleItem[] = [
       ["크기", "16 × 7 × 7cm"],
       ["보관 방법", "실온 보관, 자른 뒤에는 밀봉해서 냉장"],
       ["소비기한", "받은 날부터 7일"],
-      ["알레르기 유발 재료", "우유, 달걀, 밀 (견본 표시)"],
+      ...labels("빵류", "버터, 달걀, 밀가루, 설탕, 레몬즙", "우유, 달걀, 밀"),
     ],
   },
   {
@@ -427,7 +460,11 @@ export const items: SampleItem[] = [
       ["크기", "16 × 7 × 8cm"],
       ["보관 방법", "실온 보관, 자른 뒤에는 밀봉해서 냉장"],
       ["소비기한", "받은 날부터 7일"],
-      ["알레르기 유발 재료", "우유, 달걀, 밀 (견본 표시)"],
+      ...labels(
+        "빵류",
+        "버터, 달걀, 밀가루, 설탕, 밤, 흑설탕",
+        "우유, 달걀, 밀",
+      ),
     ],
   },
   {
@@ -458,7 +495,11 @@ export const items: SampleItem[] = [
       ["크기", "16 × 7 × 7cm"],
       ["보관 방법", "실온 보관, 자른 뒤에는 밀봉해서 냉장"],
       ["소비기한", "받은 날부터 7일"],
-      ["알레르기 유발 재료", "우유, 달걀, 밀, 대두 (견본 표시)"],
+      ...labels(
+        "빵류",
+        "버터, 달걀, 밀가루, 설탕, 초콜릿, 바닐라빈",
+        "우유, 달걀, 밀, 대두",
+      ),
     ],
   },
   {
@@ -524,7 +565,11 @@ export const items: SampleItem[] = [
       ["중량", "210g"],
       ["보관 방법", "실온 보관, 더 두실 때는 낱개로 냉동"],
       ["소비기한", "받은 날부터 5일, 냉동하면 21일"],
-      ["알레르기 유발 재료", "우유, 달걀, 밀, 아몬드 (견본 표시)"],
+      ...labels(
+        "빵류",
+        "버터, 달걀흰자, 설탕, 아몬드가루, 밀가루, 꿀",
+        "우유, 달걀, 밀, 아몬드",
+      ),
     ],
   },
   {
@@ -554,7 +599,11 @@ export const items: SampleItem[] = [
       ["중량", "386g"],
       ["보관 방법", "실온 1일, 더 두실 때는 낱개로 냉동"],
       ["소비기한", "받은 날부터 2일, 냉동하면 14일"],
-      ["알레르기 유발 재료", "우유, 달걀, 밀 (견본 표시)"],
+      ...labels(
+        "빵류",
+        "우유, 달걀, 설탕, 밀가루, 버터, 바닐라빈, 흑임자, 호지차",
+        "우유, 달걀, 밀, 참깨(흑임자)",
+      ),
     ],
   },
   {
@@ -584,7 +633,11 @@ export const items: SampleItem[] = [
       ["중량", "192g"],
       ["보관 방법", "실온 보관, 과자는 낱개로 냉동해도 좋아요"],
       ["소비기한", "과자는 받은 날부터 5일"],
-      ["알레르기 유발 재료", "우유, 달걀, 밀, 아몬드 (견본 표시)"],
+      ...labels(
+        "빵류, 침출차",
+        "홍차 잎. 휘낭시에는 버터, 달걀흰자, 설탕, 아몬드가루, 밀가루",
+        "우유, 달걀, 밀, 아몬드",
+      ),
     ],
   },
   {
@@ -621,7 +674,11 @@ export const items: SampleItem[] = [
       ["크기", "11 × 8 × 3cm"],
       ["보관 방법", "실온 보관"],
       ["소비기한", "받은 날부터 5일"],
-      ["알레르기 유발 재료", "우유, 달걀, 밀, 아몬드 (견본 표시)"],
+      ...labels(
+        "빵류",
+        "버터, 달걀흰자, 설탕, 아몬드가루, 밀가루",
+        "우유, 달걀, 밀, 아몬드",
+      ),
     ],
   },
   {
@@ -658,7 +715,7 @@ export const items: SampleItem[] = [
       ["크기", "8 × 14cm"],
       ["보관 방법", "직사광선을 피해 서늘한 실온"],
       ["소비기한", "받은 날부터 14일"],
-      ["알레르기 유발 재료", "우유, 달걀, 밀 (견본 표시)"],
+      ...labels("과자", "버터, 밀가루, 설탕, 달걀, 바닐라빈", "우유, 달걀, 밀"),
     ],
   },
 ];
@@ -775,5 +832,4 @@ export const gift = {
   ],
 };
 
-export const detailNotice =
-  "견본 상품이에요. 사진, 가격, 재고, 알레르기 표시를 실제 상품으로 바꿔주세요.";
+export const detailNotice = "사진, 가격, 재료 표시는 예시예요.";

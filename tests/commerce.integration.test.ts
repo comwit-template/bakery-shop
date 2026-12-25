@@ -392,12 +392,12 @@ describe("payment reconciliation and refunds", () => {
     await payments.queueWebhook("event-cart", data.paymentKey);
     await payments.receiveWebhook("event-cart", data.paymentKey);
     const left = (await cart.find(customer.id)).items;
-    expect(
-      left.map((row) => [row.sku.code, row.item.quantity]).sort(),
-    ).toEqual([
-      ["CAP", 1],
-      ["TEE-M", 1],
-    ]);
+    expect(left.map((row) => [row.sku.code, row.item.quantity]).sort()).toEqual(
+      [
+        ["CAP", 1],
+        ["TEE-M", 1],
+      ],
+    );
   });
   it("empties the cart line when everything in it was paid", async () => {
     await cart.setQuantity(customer.id, skuId, 2);

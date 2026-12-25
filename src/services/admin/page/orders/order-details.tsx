@@ -25,6 +25,7 @@ import {
 } from "@/services/admin/_components/commerce";
 import {
   formatArrival,
+  formatMoney,
   type OrderView,
   type RefundInput,
   type ShipmentInput,
@@ -85,6 +86,12 @@ export function OrderDetails(props: OrderDetailsProps) {
           <p className="text-caption text-muted-foreground">
             배송비 {o.shippingLabel}
           </p>
+          {o.discount > 0 ? (
+            <p className="text-caption text-muted-foreground">
+              상품 {o.subtotalLabel}, 쿠폰 {o.discountLabel}
+              {o.couponName ? ` (${o.couponName})` : null}
+            </p>
+          ) : null}
         </div>
       </div>
       <section className="space-y-1">
@@ -125,6 +132,11 @@ export function OrderDetails(props: OrderDetailsProps) {
                 <p className="font-medium tabular-nums">
                   {item.priceLabel} × {item.quantity}
                 </p>
+                {item.discount > 0 ? (
+                  <p className="text-caption text-muted-foreground">
+                    쿠폰 -{formatMoney(item.discount)}
+                  </p>
+                ) : null}
                 {item.refundedQuantity > 0 ? (
                   <span className="text-caption text-warning-surface-foreground">
                     환불 {item.refundedQuantity}개

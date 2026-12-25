@@ -1,8 +1,12 @@
 import type { MetadataRoute } from "next";
 import { config } from "@/server/config";
-import { sampleData } from "@/lib/sample-shop";
+import { sampleArticles, sampleData, sampleEvents } from "@/lib/sample-shop";
 import { sampleShop } from "@/lib/shop-mode";
-import { catalogRepository } from "@/server/repository";
+import {
+  articleRepository,
+  catalogRepository,
+  eventRepository,
+} from "@/server/repository";
 import { connection } from "next/server";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
@@ -20,6 +24,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     paths.push(...result.items.map((p) => "/products/" + p.id));
     if (page >= result.totalPages) break;
   }
+  // 진행 중이거나 끝난 이벤트와 공개한 글. 하나도 없으면 목록 주소도 넣지 않는다.
+  const first = { page: 1, limit: 100 };
+  const [events, articles] = await Promise.all(
+    sampleShop
+      ? [sampleEvents.findAll(first), sampleArticles.findAll(first)]
+      : [
+          eventRepository.findVisible(first),
+          articleRepository.findVisible(first),
+        ],
+  );
+  for (const [path, { items }] of [
+    ["/events", events],
+    ["/magazine", articles],
+  ] as const)
+    if (items.length)
+      paths.push(path, ...items.map((item) => `${path}/${item.slug}`));
   return paths.map((path) => ({
     url: new URL(path, base).href,
     changeFrequency: "weekly",

@@ -1,60 +1,131 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import type { StorefrontView } from "@/lib/storefront";
+import { sampleData, sampleGift } from "@/lib/sample-shop";
+
+const empty: StorefrontView = {
+  name: "Shop",
+  banners: [],
+  sections: [],
+  categories: [],
+  announcements: [],
+  menus: {
+    events: false,
+    articles: false,
+    notices: false,
+    faqs: false,
+    coupons: false,
+  },
+};
 const state = vi.hoisted(() => ({
-  home: {
-    name: "Shop",
-    banners: [],
-    collections: [],
-    categories: [],
-  } as StorefrontView,
+  home: null as unknown,
+  gift: null as unknown,
 }));
+const show = (home: Partial<StorefrontView>) => {
+  state.home = { ...empty, ...home };
+};
 vi.mock("@/services/app/state/catalog", () => ({
-  useCatalog: (select: (state: unknown) => unknown) =>
-    select({ home: { suspend: () => ({ data: state.home }) } }),
+  useCatalog: (select: (state: unknown) => unknown) => {
+    const home = { data: state.home };
+    return select({
+      home: { ...home, suspend: () => home, load: () => home },
+    });
+  },
 }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({}),
+}));
+vi.mock("@/services/app/state/cart", () => ({
+  useCart: () => ({ cart: { data: null }, actions: {}, busy: false }),
+}));
+vi.mock("@/services/app/state/gift", () => ({
+  useGift: () => ({ choices: { data: state.gift }, actions: {} }),
+}));
+vi.mock("@/services/app/state/user", () => ({ useUser: () => null }));
 import { HomeContent } from "@/services/app/page/home/content";
+import { ShopHeader } from "@/services/app/page/layout/shop-header";
+
+beforeEach(() => show({}));
+const home = () => renderToStaticMarkup(createElement(HomeContent));
+const header = () => renderToStaticMarkup(createElement(ShopHeader));
+
 it("puts administrator banners before the real shopping content and omits the banner container when absent", () => {
-  state.home = {
-    name: "Shop",
-    banners: [
-      {
-        image: { url: "/test-banner.webp", width: 1200, height: 600 },
-        alt: "Registered banner",
-        href: "/products",
-        enabled: true,
-      },
-    ],
-    collections: [],
-    categories: [
-      {
-        id: "category",
-        name: "Registered category",
-        slug: "category",
-        image: null,
-      },
-    ],
+  const banner = {
+    image: { url: "/test-banner.webp", width: 1200, height: 600 },
+    alt: "Registered banner",
+    href: "/products",
+    enabled: true,
   };
-  const render = () =>
-    renderToStaticMarkup(
-      createElement(HomeContent, {
-        newArrivals: createElement(
-          "section",
-          { "data-testid": "products" },
-          "Products",
-        ),
-      }),
-    );
-  const html = render();
+  const categories = [
+    {
+      id: "category",
+      name: "Registered category",
+      slug: "category",
+      image: null,
+    },
+  ];
+  show({
+    banners: [banner],
+    categories,
+    sections: [{ type: "banners" }, { type: "categories" }],
+  });
+  const html = home();
   expect(html.indexOf('aria-label="스토어 배너"')).toBeLessThan(
     html.indexOf('aria-label="상품 카테고리"'),
   );
   expect(html).toContain('alt="Registered banner"');
   expect(html).toContain('href="/products"');
-  state.home.banners = [];
-  const empty = render();
-  expect(empty).not.toContain("shop-banners");
-  expect(empty).not.toContain("<img");
-  expect(empty).toContain('data-testid="products"');
+  show({
+    banners: [{ ...banner, title: "Winter" }],
+    sections: [{ type: "banners" }],
+  });
+  expect(home()).toContain("<strong>Winter</strong>");
+  show({ categories, sections: [{ type: "categories" }] });
+  expect(home()).not.toContain("bh-banner");
+});
+
+it("draws the sample home in today's order with events and the magazine below it", async () => {
+  state.home = sampleData.home;
+  state.gift = await sampleGift.find();
+  const html = home();
+  const order = [
+    "스토어 배너",
+    "상품 카테고리",
+    ">하나씩 담는 구움과자<",
+    ">한 칸씩 골라 담아요<",
+    ">새해 인사는 달콤하게<",
+    ">차 한 잔 곁에 두는 과자<",
+    ">고마운 분이 많을 때<",
+    ">지금 하는 이벤트<",
+    ">읽을거리<",
+    "사업자등록번호",
+  ].map((text) => html.indexOf(text));
+  expect(order).not.toContain(-1);
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+  expect(html).not.toContain(">드신 분들의 이야기<");
+});
+
+it("leaves no strip, menu, section or footer link when a shop has no content", () => {
+  const nothing = home() + header();
+  for (const text of [
+    "bh-notice-bar",
+    "/events",
+    "/magazine",
+    "/notices",
+    "/faq",
+  ])
+    expect(nothing).not.toContain(text);
+  expect(nothing).toContain("전체 과자");
+
+  show({
+    announcements: [{ text: "무료배송", href: "" }],
+    menus: { ...empty.menus, events: true },
+  });
+  const html = home() + header();
+  expect(html).toContain("무료배송");
+  expect(html).toContain('href="/events"');
+  expect(html).not.toContain('href="/magazine"');
 });

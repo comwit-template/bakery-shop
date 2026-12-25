@@ -1,6 +1,10 @@
+"use client";
 import Link from "next/link";
+import { Suspense } from "react";
 import { shopInfo } from "@/lib/shop-info";
 import { sampleShop } from "@/lib/shop-mode";
+import { contentMenus, helpMenus } from "@/lib/ui-text";
+import { useCatalog } from "@/services/app/state/catalog";
 
 /** 가게 정보. 내용은 `src/lib/shop-info.ts` 에서 고친다. */
 export function ShopFooter() {
@@ -12,6 +16,9 @@ export function ShopFooter() {
           <nav aria-label="바로 가기">
             <Link href="/products">전체 과자</Link>
             <Link href="/gift">선물 상자</Link>
+            <Suspense fallback={null}>
+              <ContentLinks />
+            </Suspense>
             <Link href="/account/orders">주문 내역</Link>
           </nav>
         </div>
@@ -29,4 +36,16 @@ export function ShopFooter() {
       </div>
     </footer>
   );
+}
+
+/** 내용이 있는 화면으로만 이어진다. */
+function ContentLinks() {
+  const menus = useCatalog((s) => s.home.suspend()).data?.menus;
+  return [...contentMenus, ...helpMenus]
+    .filter(({ menu }) => menus?.[menu])
+    .map(({ href, label }) => (
+      <Link key={href} href={href}>
+        {label}
+      </Link>
+    ));
 }

@@ -8,7 +8,9 @@ import { migrate } from "drizzle-orm/libsql/migrator";
 import { v7 as uuid } from "uuid";
 import type { Database } from "@/server/db";
 import * as schema from "@/server/db/schema";
-import { sampleData, sampleGift } from "@/lib/sample-shop";
+import { sampleData, sampleEvents, sampleGift } from "@/lib/sample-shop";
+import { sampleContentProducts } from "@/lib/sample-shop/content";
+import { sampleContent } from "@/lib/sample-shop/content-items";
 
 const context = vi.hoisted(() => ({ db: null as Database | null }));
 vi.mock("@/server/db", () => ({ getDb: async () => context.db! }));
@@ -18,21 +20,28 @@ vi.mock("@/server/config", async () => ({
     COMWIT_STORAGE_PUBLIC_BASE_URL: "https://assets.invalid",
   },
 }));
+vi.mock("@/server/auth", () => ({ currentCustomer: async () => null }));
 vi.mock("@/lib/utils", () => ({ createAction: (fn: unknown) => fn }));
 vi.mock("@/server/commerce", async () => ({
   ...(await import("@/server/commerce/presenters")),
+  ...(await import("@/server/commerce/content")),
   commerceAction: (work: () => unknown) => work(),
 }));
 import { samplePhotos, seedCatalog } from "../scripts/seed/catalog";
 import {
   catalogRepository,
+  couponRepository,
+  eventRepository,
+  faqRepository,
   giftRepository,
+  noticeRepository,
   storefrontRepository,
 } from "@/server/repository";
 import { presentProduct } from "@/server/commerce/presenters";
 import { find } from "@/services/app/api/storefront/actions/find";
 import { find as findGift } from "@/services/app/api/gift/actions/find";
-import { storefrontSchema } from "@/lib/storefront";
+import { find as findEvent } from "@/services/app/api/events/actions/find";
+import { storefrontDocument } from "@/lib/storefront";
 
 let dir: string;
 let client: Client;
@@ -47,6 +56,13 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+const content = sampleContent();
+const contentCount =
+  content.coupons.length +
+  content.events.length +
+  content.articles.length +
+  content.notices.length +
+  content.faqs.length;
 const STORED = "https://assets.invalid/products/";
 /** 업로드를 마친 상태: media_assets 가 ready 여야 저장 검증을 통과한다. */
 async function uploaded() {
@@ -101,6 +117,7 @@ it("moves the whole sample shop so the live screens show the same content", asyn
     added: products.length,
     homeKept: false,
     giftKept: false,
+    contentAdded: contentCount,
   });
   // 배너, 진열, 카테고리, 순서, 상세페이지, 가격, 재고, 연결 주소까지 모두 같아야 한다.
   expect(await visible(await find())).toEqual(await visible(home));
@@ -112,9 +129,7 @@ it("moves the whole sample shop so the live screens show the same content", asyn
     await visible(await sampleGift.find()),
   );
   // 옮긴 홈을 관리자에서 그대로 다시 저장할 수 있어야 한다.
-  const saved = storefrontSchema.parse(
-    JSON.parse((await storefrontRepository.find())!),
-  );
+  const saved = storefrontDocument(await storefrontRepository.find());
   await expect(storefrontRepository.save(saved)).resolves.toBeUndefined();
 });
 
@@ -136,6 +151,7 @@ it("keeps the owner's edits, category photos and stock when it runs again", asyn
     added: 0,
     homeKept: true,
     giftKept: true,
+    contentAdded: 0,
   });
   expect(await giftRepository.find()).toEqual(gift);
   const [edited] = await allProducts();
@@ -162,4 +178,58 @@ it("refuses a detail page picture that was not uploaded", async () => {
       "owner",
     ),
   ).rejects.toThrow("검증이 완료된 이미지");
+});
+
+it("moves events with their products, photos and coupon, and never brings back what the owner changed", async () => {
+  const all = { search: "", status: "" };
+  const page = { page: 1, limit: 100 };
+  // 견본 본문이 가리키는 상품은 모두 견본에 있다.
+  const slugs = sampleData.products.map((product) => product.slug);
+  expect(
+    sampleContentProducts().filter((slug) => !slugs.includes(slug)),
+  ).toEqual([]);
+
+  const photos = await uploaded();
+  await seedCatalog(photos);
+  const names = (event: Awaited<ReturnType<typeof findEvent>>) =>
+    event!.body.map((block) =>
+      block.type === "products"
+        ? block.products.map((product) => product.slug)
+        : block.type,
+    );
+  for (const { slug } of content.events) {
+    const moved = await findEvent(slug);
+    const sample = await sampleEvents.find(slug);
+    expect(names(moved)).toEqual(names(sample));
+    expect(moved!.phase).toBe(sample!.phase);
+    expect(moved!.coupon?.name).toBe(sample!.coupon?.name);
+  }
+
+  const [event] = (await eventRepository.findAll(all, page)).items;
+  await eventRepository.remove(event.id, "owner");
+  const [notice] = (await noticeRepository.findAll(all, page)).items;
+  await noticeRepository.save(
+    {
+      id: notice.id,
+      title: "주인이 고친 공지",
+      content: "",
+      pinned: false,
+      status: "draft",
+      publishedAt: null,
+    },
+    "owner",
+  );
+  expect((await seedCatalog(photos)).contentAdded).toBe(0);
+  expect((await eventRepository.findAll(all, page)).total).toBe(
+    content.events.length - 1,
+  );
+  expect((await noticeRepository.findAll(all, page)).total).toBe(
+    content.notices.length,
+  );
+  expect((await faqRepository.findAll(all, page)).total).toBe(
+    content.faqs.length,
+  );
+  expect((await couponRepository.findAll(all, page)).total).toBe(
+    content.coupons.length,
+  );
 });

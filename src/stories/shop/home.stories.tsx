@@ -1,25 +1,16 @@
 /* oxlint-disable custom/kebab-case-filename -- Storybook CSF convention. */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, within } from "storybook/test";
-import { Suspense } from "react";
-import Home, {
-  NewArrivals,
-  NewArrivalsSkeleton,
-} from "@/services/app/page/home";
+import Home from "@/services/app/page/home";
 import TopLevelLayout from "@/app/(app)/(top-level)/layout";
-import { product, sampleStore } from "../fixtures";
+import { emptyStorefront, homeSection } from "@/lib/storefront";
+import { product, reviewExamples, sampleStore } from "../fixtures";
 const meta = {
   title: "쇼핑몰/홈",
   parameters: { nextjs: { navigation: { pathname: "/" } } },
   render: () => (
     <TopLevelLayout>
-      <Home
-        newArrivals={
-          <Suspense fallback={<NewArrivalsSkeleton />}>
-            <NewArrivals />
-          </Suspense>
-        }
-      />
+      <Home />
     </TopLevelLayout>
   ),
 } satisfies Meta;
@@ -36,13 +27,48 @@ export const ManagedCollection: Story = {
     apiMock: {
       data: {
         storefront: {
-          banners: [],
+          ...emptyStorefront(),
           collections: [
             { title: "관리자가 등록한 진열", productIds: [product.id] },
           ],
         },
       },
     },
+  },
+};
+/** 순서를 바꾸고, 끄고, 대표 리뷰를 건 홈. */
+export const ArrangedSections: Story = {
+  name: "관리자가 정한 홈 구성",
+  parameters: {
+    apiMock: {
+      data: {
+        ...sampleStore,
+        storefront: {
+          ...sampleStore.storefront,
+          sections: [
+            homeSection("events", { title: "이번 주 소식" }),
+            homeSection("products", { title: "새로 구운 과자", source: "new" }),
+            homeSection("reviews"),
+            homeSection("articles", { enabled: false }),
+          ],
+        },
+        content: { ...sampleStore.content, reviews: reviewExamples },
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole("heading", { name: "이번 주 소식" });
+    const titles = canvas
+      .getAllByRole("heading", { level: 2 })
+      .map((heading) => heading.textContent);
+    await expect(titles).toEqual(
+      expect.arrayContaining([
+        "이번 주 소식",
+        "새로 구운 과자",
+        "드신 분들의 이야기",
+      ]),
+    );
   },
 };
 export const Empty: Story = {
@@ -73,6 +99,7 @@ export const ManagedBanners: Story = {
     apiMock: {
       data: {
         storefront: {
+          ...emptyStorefront(),
           banners: [
             exampleBanner("첫 배너", "#354a63", "/products"),
             {
@@ -81,7 +108,6 @@ export const ManagedBanners: Story = {
             },
             exampleBanner("두 번째 배너", "#455749", "/products/" + product.id),
           ],
-          collections: [],
         },
       },
     },

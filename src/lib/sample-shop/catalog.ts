@@ -14,6 +14,7 @@ import type { StorefrontView } from "@/lib/storefront";
 import type { CatalogAPI } from "@/services/app/api/catalog";
 import type { GiftAPI } from "@/services/app/api/gift";
 import type { StorefrontAPI } from "@/services/app/api/storefront";
+import { sampleContentApis, sampleHomeContent } from "./content";
 import {
   banners,
   categories as groups,
@@ -87,31 +88,43 @@ const products: ProductView[] = items.map((item) => {
 });
 const productById = new Map(products.map((product) => [product.id, product]));
 
-const home: StorefrontView = {
-  name: shopInfo.name,
-  categories,
-  banners: banners.map(
-    ({ image, title, text, color, category, product, path }) => ({
-      image: picture(image),
-      alt: title,
-      title,
-      text,
-      color,
-      href:
-        path ??
-        (category
-          ? `/products?category=${category}`
-          : product
-            ? `/products/${product}`
-            : "/products"),
-      enabled: true,
-    }),
-  ),
-  collections: sections.map(({ title, image, items }) => ({
-    title,
-    ...(image ? { image: picture(image) } : {}),
-    products: items.flatMap((id) => productById.get(id) ?? []),
-  })),
+/** 이벤트 기간과 띠 안내가 오늘에 맞게 나오도록 부를 때마다 만든다. */
+const home = (): StorefrontView => {
+  const { sections: more, ...content } = sampleHomeContent();
+  return {
+    name: shopInfo.name,
+    categories,
+    banners: banners.map(
+      ({ image, title, text, color, category, product, path }) => ({
+        image: picture(image),
+        alt: title,
+        title,
+        text,
+        color,
+        href:
+          path ??
+          (category
+            ? `/products?category=${category}`
+            : product
+              ? `/products/${product}`
+              : "/products"),
+        enabled: true,
+      }),
+    ),
+    sections: [
+      { type: "banners" },
+      { type: "categories" },
+      ...sections.map(({ title, image, items }) => ({
+        type: "products" as const,
+        source: "manual" as const,
+        title,
+        ...(image ? { image: picture(image) } : {}),
+        products: items.flatMap((id) => productById.get(id) ?? []),
+      })),
+      ...more,
+    ],
+    ...content,
+  };
 };
 
 /** 선물 상자와 상자에 담을 수 있는 과자. 상자는 상품의 SKU 이고 칸 수로 가려낸다. */
@@ -145,11 +158,20 @@ const giftChoices: Omit<GiftView, "today"> = {
 };
 
 /** 화면, 테스트, 스토리, `pnpm seed:catalog` 가 함께 쓰는 견본 내용. */
-export const sampleData = { products, categories, home, gift };
+export const sampleData = {
+  products,
+  categories,
+  gift,
+  get home() {
+    return home();
+  },
+};
 
 export const sampleStorefront: StorefrontAPI = {
-  find: async () => structuredClone(home),
+  find: async () => structuredClone(home()),
 };
+export const { events: sampleEvents, articles: sampleArticles } =
+  sampleContentApis(productById);
 export const sampleGift: GiftAPI = {
   find: async () => ({ ...structuredClone(giftChoices), today: koreaToday() }),
 };

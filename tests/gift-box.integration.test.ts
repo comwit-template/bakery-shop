@@ -12,8 +12,11 @@ import * as schema from "@/server/db/schema";
 import {
   checkoutSchema,
   emptyProductDetail,
+  freshCoupon,
+  refundAmount,
   type CartBoxInput,
   type CheckoutInput,
+  type CouponInput,
   type GiftSettings,
 } from "@/lib/commerce";
 import type { TossPayment } from "@/server/payments";
@@ -51,12 +54,14 @@ import { saveBox } from "@/services/app/api/cart/actions/save-box";
 import { removeBox } from "@/services/app/api/cart/actions/remove-box";
 import { setArrival } from "@/services/app/api/cart/actions/set-arrival";
 import { prepare } from "@/services/app/api/checkout/actions/prepare";
+import { choices } from "@/services/app/api/coupons/actions/choices";
 import { find as findOrder } from "@/services/app/api/orders/actions/find";
 import { find as findChoices } from "@/services/app/api/gift/actions/find";
 import { find as findAdminOrder } from "@/services/admin/api/orders/actions/find";
 import { save as saveSettings } from "@/services/admin/api/gift/actions/save";
 import * as cart from "@/server/repository/cart";
 import * as catalog from "@/server/repository/catalog";
+import * as coupons from "@/server/repository/coupons";
 import * as gift from "@/server/repository/gift";
 import * as orders from "@/server/repository/orders";
 import * as payments from "@/server/repository/payments";
@@ -505,6 +510,203 @@ describe("gift box order", () => {
     expect(checkoutSchema.safeParse(checkout({ boxes: [many] })).success).toBe(
       false,
     );
+  });
+});
+
+describe("coupon on a gift box", () => {
+  /** 토스 환불 응답. 바깥으로 요청이 나가지 않는다. */
+  function refunds(data: TossPayment) {
+    vi.spyOn(toss, "cancel").mockImplementation(
+      async (_key, amount, reason) => {
+        data.balanceAmount -= amount;
+        data.status = data.balanceAmount ? "PARTIAL_CANCELED" : "CANCELED";
+        data.cancels!.push({
+          transactionKey: uuid(),
+          cancelReason: reason,
+          cancelAmount: amount,
+          cancelStatus: "DONE",
+          canceledAt: new Date().toISOString(),
+        });
+        return structuredClone(data);
+      },
+    );
+  }
+  async function claimed(change: Partial<CouponInput>) {
+    const couponId = await coupons.save(
+      { ...freshCoupon(), code: "BOX", name: "상자 쿠폰", ...change },
+      "admin",
+    );
+    return coupons.claim({ couponId }, customer.id);
+  }
+  const productOf = async (skuId: string) =>
+    (
+      await context
+        .db!.select()
+        .from(schema.skus)
+        .where(eq(schema.skus.id, skuId))
+    )[0].productId;
+  const twoBoxes = () => {
+    const { arriveOn: _date, ...rest } = box({ quantity: 2 });
+    return [rest];
+  };
+
+  it("counts the box and the pastries in it, but not loose ones, for a box coupon", async () => {
+    const claim = await claimed({
+      value: 2000,
+      minAmount: 27000,
+      productIds: [await productOf(box4)],
+    });
+    // 상자 하나(13,500원)와 낱개로는 모자라다. 낱개는 상자 쿠폰의 금액에 들지 않는다.
+    await cart.saveBox(customer.id, box());
+    await cart.setQuantity(customer.id, butter, 5);
+    expect(await choices()).toMatchObject([
+      { discount: 0, reason: "13,500원 더 담으면 쓸 수 있어요." },
+    ]);
+    await expect(
+      orders.create(
+        checkout({
+          items: [{ skuId: butter, quantity: 5 }],
+          couponClaimId: claim,
+        }),
+        customer,
+      ),
+    ).rejects.toThrow("더 담으면");
+    // 상자 둘이면 상자 값 5,000원과 과자 값 22,000원을 더해 딱 27,000원이다.
+    const order = await orders.create(
+      checkout({
+        boxes: twoBoxes(),
+        items: [{ skuId: butter, quantity: 1 }],
+        couponClaimId: claim,
+        expectedTotal: 27000 + 2800 - 2000 + 3000,
+      }),
+      customer,
+    );
+    const detail = await orders.findById(order.id);
+    expect(detail).toMatchObject({
+      discount: 2000,
+      subtotal: 27800,
+      total: 30800,
+    });
+    const share = (inBox: boolean) =>
+      detail.items
+        .filter((item) => Boolean(item.boxId) === inBox)
+        .reduce((sum, item) => sum + item.discount, 0);
+    expect([share(true), share(false)]).toEqual([2000, 0]);
+    // 손님과 관리자에게는 할인 전 상품 금액과 할인을 따로 보여 준다.
+    expect(presentOrderDetail(detail, true)).toMatchObject({
+      subtotalLabel: "29,800원",
+      discountLabel: "-2,000원",
+      couponName: "상자 쿠폰",
+      totalLabel: "30,800원",
+    });
+  });
+  it("gives a pastry coupon to that pastry wherever it is, loose or in a box", async () => {
+    const claim = await claimed({
+      type: "percent",
+      value: 10,
+      productIds: [await productOf(honey)],
+    });
+    const order = await orders.create(
+      checkout({
+        items: [{ skuId: honey, quantity: 1 }],
+        couponClaimId: claim,
+      }),
+      customer,
+    );
+    // 꿀 마들렌 세 개(낱개 하나, 상자에 둘) 8,100원의 10%.
+    expect(order.discount).toBe(810);
+    const { items } = await orders.findById(order.id);
+    expect(
+      items.filter((item) => item.discount).map((item) => item.skuId),
+    ).toEqual([honey, honey]);
+  });
+  it("keeps free delivery by the amount before the discount", async () => {
+    const claim = await claimed({ value: 5000 });
+    const order = await orders.create(
+      checkout({
+        boxes: twoBoxes(),
+        items: [{ skuId: pound, quantity: 2 }],
+        couponClaimId: claim,
+      }),
+      customer,
+    );
+    // 할인 전 65,000원이라 배송비가 없고, 할인 뒤에도 그대로다.
+    expect(order).toMatchObject({ shippingFee: 0, total: 60000 });
+  });
+  it("returns exactly what was paid when boxes are refunded one at a time", async () => {
+    // 줄마다 나누어떨어지지 않는 할인.
+    const claim = await claimed({ value: 1999 });
+    const { order, data } = await pay(
+      checkout({
+        boxes: twoBoxes(),
+        items: [{ skuId: butter, quantity: 3 }],
+        couponClaimId: claim,
+      }),
+    );
+    expect(order.total).toBe(27000 + 8400 - 1999 + 3000);
+    refunds(data);
+    const refund = async (inBox: boolean, share: number, shipping = false) => {
+      const { items } = await orders.findById(order.id);
+      const requested = items
+        .filter((item) => Boolean(item.boxId) === inBox)
+        .map((item) => ({ item, quantity: item.quantity / share }));
+      // 관리자 화면의 예상 금액과 서버가 돌려준 금액이 같아야 한다.
+      const expected = requested.reduce(
+        (sum, { item, quantity }) => sum + refundAmount(item, quantity),
+        shipping ? 3000 : 0,
+      );
+      const before = (await orders.findById(order.id)).payment!.refundedAmount;
+      await payments.requestRefund(
+        {
+          orderId: order.id,
+          requestKey: uuid(),
+          items: requested.map(({ item, quantity }) => ({
+            orderItemId: item.id,
+            quantity,
+          })),
+          refundShipping: shipping,
+          restock: true,
+          reason: "부분 환불",
+        },
+        "admin",
+      );
+      const after = (await orders.findById(order.id)).payment!.refundedAmount;
+      expect(after - before).toBe(expected);
+      return after - before;
+    };
+    const first = await refund(true, 2);
+    // 상자 하나 값 13,500원에서 그 몫의 할인을 뺀 금액만 돌려준다.
+    expect(first).toBeLessThan(13500);
+    expect(first).toBeGreaterThan(13500 - 1000);
+    const second = await refund(true, 2);
+    const rest = await refund(false, 1, true);
+    expect(first + second + rest).toBe(order.total);
+    const done = await orders.findById(order.id);
+    expect(done.paymentStatus).toBe("refunded");
+    expect(done.items.every((i) => i.refundedQuantity === i.quantity)).toBe(
+      true,
+    );
+    expect(await stock(butter)).toEqual({ onHand: 10, reserved: 0 });
+    // 결제한 뒤에는 모두 환불해도 쿠폰이 돌아오지 않는다.
+    expect((await coupons.findClaims(customer.id))[0].claim.status).toBe(
+      "used",
+    );
+  });
+  it("gives the coupon back when an unpaid box order is cancelled", async () => {
+    const claim = await claimed({ value: 1000 });
+    const order = await orders.create(
+      checkout({ couponClaimId: claim }),
+      customer,
+    );
+    await expect(
+      orders.create(checkout({ couponClaimId: claim }), customer),
+    ).rejects.toThrow("결제 중인 주문");
+    await orders.cancelUnpaid(order.id, customer.id, customer.id);
+    expect((await coupons.findClaims(customer.id))[0].claim).toMatchObject({
+      status: "available",
+      orderId: null,
+      discount: 0,
+    });
   });
 });
 

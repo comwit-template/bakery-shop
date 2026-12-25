@@ -127,6 +127,8 @@ export const checkoutSchema = z
     /** 희망 도착일. 상자가 있으면 꼭 있어야 한다. */
     arriveOn: dateSchema.nullable().default(null),
     address: addressSchema,
+    /** 받은 쿠폰 한 장(`coupon_claims.id`). */
+    couponClaimId: entityId.nullish(),
     requestKey,
   })
   .superRefine((value, ctx) => {
@@ -240,4 +242,20 @@ export {
   productDetailSchema,
   type ProductDetail,
 } from "./product-detail";
+export {
+  benefitLabel,
+  conditionLabel,
+  couponCode,
+  couponSchema,
+  freshCoupon,
+  quoteCoupon,
+  refundAmount,
+  type CouponChoice,
+  type CouponClaimView,
+  type CouponInput,
+  type CouponRow,
+  type CouponTerms,
+  type DiscountLine,
+  type CouponView,
+} from "./coupon";
 export type * from "./types";

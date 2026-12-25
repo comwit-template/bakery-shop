@@ -2,10 +2,11 @@ import {
   arrivalProblem,
   BOX_LIMIT,
   boxName,
-  boxParts,
   boxPrice,
+  discountLines,
   formatMoney,
   koreaToday,
+  orderLines,
   stockDemand,
   type CartBoxInput,
   type CartView,
@@ -16,6 +17,7 @@ import type { CustomerOrdersAPI } from "@/services/app/api/orders";
 import type { UserAPI } from "@/services/app/api/user";
 import { read, write } from "./browser";
 import { sampleData } from "./catalog";
+import { quoteSampleCoupon, spendSampleCoupon } from "./content";
 
 const SHIPPING_FEE = 3000;
 const FREE_SHIPPING_FROM = 50000;
@@ -64,6 +66,14 @@ function readCart(): SavedCart {
 }
 const itemsOf = ({ quantities }: SavedCart) =>
   Object.entries(quantities).map(([skuId, quantity]) => ({ skuId, quantity }));
+
+/** 쿠폰 할인을 나눌 줄. 상자에 든 과자도 한 줄씩 센다. */
+export function sampleDiscountLines(cart = readCart()) {
+  return discountLines(itemsOf(cart), cart.boxes, (skuId) => {
+    const { sku, product } = parts.get(skuId)!;
+    return { productId: product.id, price: sku.price };
+  });
+}
 
 /** 서버의 장바구니와 같은 규칙으로 재고를 본다. 낱개와 상자를 합쳐서 센다. */
 function checkStock(cart: SavedCart, skuIds: Iterable<string>) {
@@ -203,7 +213,7 @@ const savedOrders = () => read<OrderView[]>(ORDERS, []);
 
 /** 결제와 배송이 없는 주문. 최근 10건만 이 브라우저에 남긴다. */
 export const sampleOrders: CustomerOrdersAPI & {
-  place(): Promise<string>;
+  place(couponId?: string | null): Promise<string>;
 } = {
   async findAll(_filter, { page, limit }) {
     const orders = savedOrders();
@@ -226,7 +236,7 @@ export const sampleOrders: CustomerOrdersAPI & {
       savedOrders().filter((order) => order.id !== id),
     );
   },
-  async place() {
+  async place(couponId = null) {
     const cart = await sampleCart.find();
     const lines = [...cart.items, ...cart.boxes];
     if (
@@ -236,12 +246,21 @@ export const sampleOrders: CustomerOrdersAPI & {
       (cart.boxes.length && !cart.arriveOn)
     )
       throw new Error("장바구니를 확인해 주세요.");
+    const coupon = couponId
+      ? quoteSampleCoupon(couponId, sampleDiscountLines(), cart.shippingFee)
+      : null;
+    if (couponId && (!coupon || coupon.reason))
+      throw new Error(coupon?.reason ?? "쓸 수 없는 쿠폰이에요.");
+    const discount = coupon?.discount ?? 0;
+    const total = cart.total - discount;
+    const saved = readCart();
     const now = new Date();
     const id = `sample-${now.getTime()}`;
     const item = (
       skuId: string,
       quantity: number,
       boxId: string | null,
+      share: number,
     ): OrderView["items"][number] => {
       const { sku, product } = parts.get(skuId)!;
       return {
@@ -255,6 +274,8 @@ export const sampleOrders: CustomerOrdersAPI & {
         quantity,
         refundedQuantity: 0,
         refundableQuantity: 0,
+        discount: share,
+        refundedAmount: 0,
         image: product.images[0] ?? null,
         boxId,
       };
@@ -269,14 +290,17 @@ export const sampleOrders: CustomerOrdersAPI & {
       paymentLabel: "결제 없음",
       fulfillmentStatus: "sample",
       fulfillmentLabel: "배송 없음",
-      total: cart.total,
-      totalLabel: cart.totalLabel,
+      total,
+      totalLabel: formatMoney(total),
       createdLabel: now.toLocaleDateString("ko-KR", {
         month: "long",
         day: "numeric",
       }),
       expiresLabel: "",
       subtotalLabel: formatMoney(cart.subtotal),
+      discount,
+      discountLabel: `-${formatMoney(discount)}`,
+      couponName: coupon?.name ?? null,
       shippingFee: cart.shippingFee,
       shippingLabel: formatMoney(cart.shippingFee),
       arriveOn: cart.arriveOn,
@@ -288,14 +312,14 @@ export const sampleOrders: CustomerOrdersAPI & {
         detail: "",
         memo: "",
       },
-      items: [
-        ...cart.items.map((line) => item(line.skuId, line.quantity, null)),
-        ...readCart().boxes.flatMap((box) =>
-          boxParts(box).map((part) =>
-            item(part.skuId, part.quantity * box.quantity, box.id),
-          ),
+      items: orderLines(itemsOf(saved), saved.boxes).map((line, index) =>
+        item(
+          line.skuId,
+          line.quantity,
+          line.box === null ? null : saved.boxes[line.box].id,
+          coupon?.lines[index] ?? 0,
         ),
-      ],
+      ),
       boxes: cart.boxes.map(({ purchasable: _purchasable, ...box }) => box),
       payment: null,
       refunds: [],
@@ -304,6 +328,7 @@ export const sampleOrders: CustomerOrdersAPI & {
     };
     write(ORDERS, [order, ...savedOrders()].slice(0, 10));
     write(CART, { quantities: {}, boxes: [], arriveOn: null });
+    if (couponId) spendSampleCoupon(couponId);
     return id;
   },
 };

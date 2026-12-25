@@ -23,14 +23,16 @@ import {
   orderItems,
   orders,
   payments,
+  refundItems,
   refunds,
   shipments,
   skus,
 } from "@/server/db/schema";
 import {
   boxName,
-  boxParts,
   boxPrice,
+  discountLines,
+  orderLines,
   stockDemand,
   type CheckoutInput,
   type GiftPieceView,
@@ -48,6 +50,7 @@ import {
   type Executor,
 } from "./commerce-support";
 import { checkArrival, checkBox, checkStock, sellable } from "./gift";
+import { findClaimName, holdClaim, quoteClaim, releaseClaim } from "./coupons";
 import { uuid } from "./id";
 import { enqueue } from "./notifications";
 import type { PageRequest } from "./types";
@@ -116,9 +119,26 @@ export async function findById(id: string, customerId?: string) {
         .orderBy(desc(auditLogs.createdAt))
         .limit(100),
     ]);
+  const refunded = await db
+    .select({
+      orderItemId: refundItems.orderItemId,
+      amount: sql<number>`SUM(${refundItems.amount})`,
+    })
+    .from(refundItems)
+    .innerJoin(refunds, eq(refunds.id, refundItems.refundId))
+    .where(and(eq(refunds.orderId, id), eq(refunds.status, "succeeded")))
+    .groupBy(refundItems.orderItemId);
   return {
     ...order,
-    items,
+    couponName: order.couponClaimId
+      ? await findClaimName(order.couponClaimId)
+      : null,
+    items: items.map((item) => ({
+      ...item,
+      refundedAmount: Number(
+        refunded.find((row) => row.orderItemId === item.id)?.amount ?? 0,
+      ),
+    })),
     boxes,
     payment: paymentRows[0] ?? null,
     refunds: refundRows,
@@ -159,6 +179,7 @@ export async function create(
         .where(eq(orderBoxes.orderId, old.id));
       ensure(
         old.shippingAddress === JSON.stringify(input.address) &&
+          old.couponClaimId === (input.couponClaimId ?? null) &&
           contents(
             oldItems.filter((item) => !item.boxId),
             oldBoxes.map((box) => ({
@@ -197,17 +218,27 @@ export async function create(
     const boxTotal = (box: (typeof boxes)[number]) =>
       boxPrice(price(box.skuId), box.pieces.map(price));
     // 상자도 과자도 저장된 SKU 가격으로만 더한다. 화면이 보낸 금액은 아래에서 견주기만 한다.
-    const subtotal =
+    const gross =
       items.reduce((sum, item) => sum + price(item.skuId) * item.quantity, 0) +
       boxes.reduce((sum, box) => sum + boxTotal(box) * box.quantity, 0);
     ensure(
-      Number.isSafeInteger(subtotal) &&
-        subtotal > 0 &&
-        subtotal <= 1_000_000_000,
+      Number.isSafeInteger(gross) && gross > 0 && gross <= 1_000_000_000,
       "결제 가능한 주문 금액을 초과했습니다.",
     );
+    // 무료배송은 할인 전 금액으로 정한다. 쿠폰을 써도 배송비가 바뀌지 않는다.
     const shippingFee =
-      subtotal >= settings.freeShippingThreshold ? 0 : settings.shippingFee;
+      gross >= settings.freeShippingThreshold ? 0 : settings.shippingFee;
+    const coupon = input.couponClaimId
+      ? await quoteClaim(
+          tx,
+          input.couponClaimId,
+          customer.id,
+          discountLines(items, boxes, (skuId) => rows.get(skuId)!.sku),
+          shippingFee,
+        )
+      : null;
+    const discount = coupon?.discount ?? 0;
+    const subtotal = gross - discount;
     ensure(
       input.expectedTotal === undefined ||
         input.expectedTotal === subtotal + shippingFee,
@@ -225,6 +256,8 @@ export async function create(
       customerEmail: customer.email,
       requestKey: input.requestKey,
       subtotal,
+      discount,
+      couponClaimId: input.couponClaimId ?? null,
       shippingFee,
       total: subtotal + shippingFee,
       shippingAddress: JSON.stringify(input.address),
@@ -236,35 +269,14 @@ export async function create(
       ...stamp(),
     };
     add(tx.insert(orders).values(order));
-    const addLine = (
-      { skuId, quantity }: { skuId: string; quantity: number },
-      boxId: string | null = null,
-    ) => {
-      const { sku, product } = rows.get(skuId)!;
-      const [image]: unknown[] = JSON.parse(product.images);
-      add(
-        tx.insert(orderItems).values({
-          id: uuid(),
-          orderId: id,
-          skuId,
-          boxId,
-          productName: product.name,
-          skuCode: sku.code,
-          options: sku.options,
-          unitPrice: sku.price,
-          quantity,
-          image: image ? JSON.stringify(image) : null,
-          ...stamp(),
-        }),
-      );
-    };
-    for (const item of items) addLine(item);
-    for (const box of boxes) {
-      const boxId = uuid();
+    if (order.couponClaimId)
+      holdClaim(tx, add, order.couponClaimId, id, discount);
+    const boxIds = boxes.map(() => uuid());
+    for (const [index, box] of boxes.entries()) {
       const { sku } = rows.get(box.skuId)!;
       add(
         tx.insert(orderBoxes).values({
-          id: boxId,
+          id: boxIds[index],
           orderId: id,
           skuId: box.skuId,
           name: boxName(sku),
@@ -285,8 +297,26 @@ export async function create(
           ...stamp(),
         }),
       );
-      for (const part of boxParts(box))
-        addLine({ ...part, quantity: part.quantity * box.quantity }, boxId);
+    }
+    for (const [index, line] of orderLines(items, boxes).entries()) {
+      const { sku, product } = rows.get(line.skuId)!;
+      const [image]: unknown[] = JSON.parse(product.images);
+      add(
+        tx.insert(orderItems).values({
+          id: uuid(),
+          orderId: id,
+          skuId: line.skuId,
+          boxId: line.box === null ? null : boxIds[line.box],
+          productName: product.name,
+          skuCode: sku.code,
+          options: sku.options,
+          unitPrice: sku.price,
+          quantity: line.quantity,
+          discount: coupon?.lines[index] ?? 0,
+          image: image ? JSON.stringify(image) : null,
+          ...stamp(),
+        }),
+      );
     }
     // 같은 과자가 낱개와 여러 상자에 나뉘어 있어도 예약은 SKU 마다 하나다.
     for (const [skuId, quantity] of need) {
@@ -348,11 +378,13 @@ function contents(
     arriveOn,
   ]);
 }
+/** 결제하지 않고 끝난 주문이 잡아 둔 재고와 쿠폰을 돌려준다. */
 export async function releaseReservations(
   tx: Executor,
   add: AddStatement,
   orderId: string,
 ) {
+  releaseClaim(tx, add, orderId);
   const reservations = await tx
     .select()
     .from(inventoryReservations)

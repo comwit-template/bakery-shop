@@ -1,4 +1,10 @@
-import { boxName, boxPrice, formatMoney, type CartView } from "@/lib/commerce";
+import {
+  boxName,
+  boxPrice,
+  discountLines,
+  formatMoney,
+  type CartView,
+} from "@/lib/commerce";
 import type { MockData } from "./data";
 
 export function cartView(db: MockData, quantities = db.cart): CartView {
@@ -70,3 +76,22 @@ export function cartView(db: MockData, quantities = db.cart): CartView {
     totalLabel: formatMoney(subtotal + shippingFee),
   };
 }
+
+/** 쿠폰 할인을 나눌 줄. 서버와 같은 계산을 쓴다. */
+export const cartDiscountLines = (cart: CartView, db: MockData) =>
+  discountLines(
+    cart.items,
+    cart.boxes.map((box) => ({
+      ...box,
+      pieces: box.pieces.map((piece) => piece.skuId),
+    })),
+    (skuId) => {
+      const product = db.products.find((item) =>
+        item.skus.some((sku) => sku.id === skuId),
+      )!;
+      return {
+        productId: product.id,
+        price: product.skus.find((sku) => sku.id === skuId)!.price,
+      };
+    },
+  );

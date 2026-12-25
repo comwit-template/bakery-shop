@@ -4,10 +4,12 @@ import { arrivalRange, productDetailSchema } from "@/lib/commerce";
 import {
   sampleCart,
   sampleCatalog,
+  sampleCoupons,
   sampleData,
   sampleGift,
   sampleOrders,
 } from "@/lib/sample-shop";
+import { sampleContent } from "@/lib/sample-shop/content-items";
 import { SETUP_PROMPT } from "@/lib/setup-prompt";
 import { samplePhotos } from "../scripts/seed/catalog";
 
@@ -29,6 +31,9 @@ beforeEach(() => browser());
 afterEach(() => vi.unstubAllGlobals());
 
 const { products, categories, home } = sampleData;
+const shelves = home.sections.flatMap((section) =>
+  section.type === "products" ? [section] : [],
+);
 
 it("links every banner, section, category and swatch to something that exists", async () => {
   const links = [
@@ -38,7 +43,7 @@ it("links every banner, section, category and swatch to something that exists", 
     ...products.map((product) => "/products/" + product.id),
   ];
   for (const banner of home.banners) expect(links).toContain(banner.href);
-  for (const section of home.collections)
+  for (const section of shelves)
     expect(section.products.length).toBeGreaterThan(0);
   for (const category of categories)
     expect(products.some((p) => p.categoryId === category.id)).toBe(true);
@@ -79,7 +84,7 @@ it("gives every product its pairs, facts and detail photos", async () => {
   const { boxes, pieces } = await sampleGift.find();
   expect(boxes.length > 0).toBe(pieces.length > 0);
   // 사진이 있는 진열은 PC 에서 세 개씩 두 줄이다.
-  for (const section of home.collections)
+  for (const section of shelves)
     if (section.image) expect(section.products).toHaveLength(6);
 });
 
@@ -128,6 +133,77 @@ it.skipIf(!sellsBoxes)(
     expect((await sampleCart.find()).boxes).toEqual([]);
   },
 );
+
+it.skipIf(!sellsBoxes)(
+  "uses a claimed coupon on a box with the pastries inside it",
+  async () => {
+    const { settings, today, boxes, pieces } = await sampleGift.find();
+    const coupon = sampleContent().coupons.find((item) =>
+      item.productIds.includes("gift-box"),
+    )!;
+    await sampleCoupons.claim({ code: coupon.code.toLowerCase() });
+    await expect(sampleCoupons.claim({ couponId: coupon.id })).rejects.toThrow(
+      "이미 받은",
+    );
+    await sampleCart.setQuantity(pieces[0].skuId, 1);
+    expect((await sampleCoupons.choices())[0]).toMatchObject({
+      discount: 0,
+      reason: "담은 상품에는 쓸 수 없어요.",
+    });
+    const nine = boxes.at(-1)!;
+    await sampleCart.saveBox({
+      skuId: nine.skuId,
+      pieces: Array.from(
+        { length: nine.slots },
+        (_, index) => pieces[index % 3].skuId,
+      ),
+      message: "",
+      quantity: 1,
+      arriveOn: arrivalRange(settings, today)!.first,
+    });
+    const [choice] = await sampleCoupons.choices();
+    expect(choice).toMatchObject({ discount: coupon.value, reason: null });
+    const cart = await sampleCart.find();
+    const order = await sampleOrders.find(await sampleOrders.place(coupon.id));
+    expect(order).toMatchObject({
+      total: cart.total - coupon.value,
+      discount: coupon.value,
+      couponName: coupon.name,
+    });
+    // 할인은 상자와 그 안의 과자에만 나뉜다.
+    const shared = (inBox: boolean) =>
+      order.items
+        .filter((item) => Boolean(item.boxId) === inBox)
+        .reduce((sum, item) => sum + item.discount, 0);
+    expect([shared(true), shared(false)]).toEqual([coupon.value, 0]);
+    expect((await sampleCoupons.mine())[0].usable).toBe(false);
+  },
+);
+
+it("never writes a sample tag, a review or a made-up claim on a customer screen", () => {
+  const { announcements, coupons, events, articles, notices, faqs } =
+    sampleContent();
+  const words = JSON.stringify([
+    products,
+    home,
+    announcements,
+    coupons,
+    events,
+    articles,
+    notices,
+    faqs,
+  ]);
+  expect(words).not.toMatch(
+    /견본 표시|\(견본\)|무방부제|수제 1위|판매량|후기|건강에 좋|면역|다이어트|정가/,
+  );
+  // 낱개와 선물마다 알레르기 재료와 원산지를 적는 칸이 있다.
+  for (const { name, skus, detail } of products) {
+    if (skus.some((sku) => sku.slots)) continue;
+    const facts = detail.facts.map((fact) => fact.name);
+    expect(facts, name).toContain("알레르기 유발 재료");
+    expect(facts, name).toContain("원재료와 원산지");
+  }
+});
 
 it("filters by category and searches names without spaces", async () => {
   const find = async (search: string, categoryId?: string) =>

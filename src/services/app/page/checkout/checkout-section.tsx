@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { PaymentWidget } from "@/lib/payment-widget";
 import { useRef, useState } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 import { useCart } from "@/services/app/state/cart";
 import { useUser } from "@/services/app/state/user";
 import { useCheckout, type WidgetSession } from "@/services/app/state/checkout";
@@ -13,6 +14,7 @@ import { formatMoney, addressSchema } from "@/lib/commerce";
 import { toast } from "@/lib/components/ui/toast";
 import { newRequestKey } from "@/lib/commerce-state";
 import { CartSummary } from "@/services/app/page/cart/summary";
+import { CouponPicker, useChosenCoupon } from "./coupon-picker";
 import { OrderLines } from "./order-lines";
 
 export function CheckoutSection() {
@@ -22,12 +24,10 @@ export function CheckoutSection() {
     cart: member ? s.cart.load(member.id) : s.cart,
     busy: s.isSaving || s.cart.isLoading,
   }));
-  const {
-    items = [],
-    boxes = [],
-    arriveOn = null,
-    total = 0,
-  } = cart.data ?? {};
+  const { items = [], boxes = [], arriveOn = null } = cart.data ?? {};
+  const [couponId, setCouponId] = useState<string | null>(null);
+  const coupon = useChosenCoupon(member ? cart.data : null, couponId);
+  const total = (cart.data?.total ?? 0) - (coupon?.discount ?? 0);
   const lines = [...items, ...boxes];
   const { actions, pending, error, widget } = useCheckout((s) => ({
     actions: s.actions,
@@ -35,6 +35,7 @@ export function CheckoutSection() {
     pending: s.isSaving,
     error: s.error,
   }));
+  const hydrated = useHydrated();
   const request = useRef({ payload: "", key: "" });
   const [place, setPlace] = useState({ postalCode: "", address: "" });
   const detailInput = useRef<HTMLInputElement>(null);
@@ -45,7 +46,8 @@ export function CheckoutSection() {
       </div>
     );
   if (cart.isError) return <p role="alert">{cart.error}</p>;
-  if (busy && !lines.length)
+  // 머리글이 먼저 장바구니를 부르므로, 이어받기 전에는 서버와 같은 화면을 그린다.
+  if (!hydrated || (busy && !lines.length))
     return (
       <p className="py-16 text-center text-muted-foreground">
         장바구니를 불러오는 중입니다.
@@ -61,7 +63,17 @@ export function CheckoutSection() {
     <section className="mx-auto max-w-xl space-y-5 px-5 py-12">
       <h1 className="text-display-sm">주문서</h1>
       <OrderLines cart={cart.data} />
-      <CartSummary cart={cart.data} />
+      <CartSummary
+        cart={cart.data}
+        coupon={coupon}
+        picker={
+          <CouponPicker
+            cart={cart.data}
+            selected={coupon?.id ?? null}
+            onChange={(choice) => setCouponId(choice?.id ?? null)}
+          />
+        }
+      />
       {cart.data.arriveProblem && (
         <p role="alert" className="text-destructive">
           {cart.data.arriveProblem}{" "}
@@ -106,6 +118,7 @@ export function CheckoutSection() {
                 items,
                 boxes,
                 arriveOn,
+                couponId: coupon?.id ?? null,
                 address: result.data,
                 total,
               });
@@ -123,6 +136,7 @@ export function CheckoutSection() {
                   quantity,
                 })),
                 arriveOn,
+                ...(coupon ? { couponClaimId: coupon.id } : {}),
                 expectedTotal: total,
                 address: result.data,
                 requestKey: request.current.key,

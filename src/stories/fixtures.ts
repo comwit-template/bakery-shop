@@ -17,6 +17,9 @@ import type {
   CustomerView,
   SettingsView,
 } from "@/lib/commerce";
+import type { ReviewRow } from "@/lib/content";
+import { sampleContent } from "@/lib/sample-shop/content-items";
+import type { MockContent } from "./mocks/content";
 import type { ListQuery } from "@/services/admin/_components/commerce";
 export const product: ProductView = {
   id: "0195aa00-1111-7111-8111-111111111111",
@@ -98,6 +101,9 @@ export const order: OrderView = {
   createdLabel: kstCompactDateTime(new Date("2026-10-14T10:00:00+09:00")),
   expiresLabel: kstCompactDateTime(new Date("2026-10-14T10:30:00+09:00")),
   subtotalLabel: formatMoney(58000),
+  discount: 0,
+  discountLabel: "-0원",
+  couponName: null,
   shippingFee: 0,
   shippingLabel: "0원",
   address: {
@@ -120,6 +126,8 @@ export const order: OrderView = {
       quantity: 2,
       refundedQuantity: 0,
       refundableQuantity: 2,
+      discount: 0,
+      refundedAmount: 0,
       image: null,
       boxId: null,
     },
@@ -168,6 +176,7 @@ export const settings: SettingsView = {
   storageReady: true,
   appUrl: "https://shop.example.test",
 };
+const content = sampleContent();
 /** 견본 상점을 채운 화면. 관리자 화면을 소개용으로 찍을 때도 쓴다: `parameters: { apiMock: { data: sampleStore } }` */
 export const sampleStore = {
   products: sampleData.products.map((item) => ({
@@ -177,13 +186,26 @@ export const sampleStore = {
   categories: sampleData.categories,
   storefront: {
     banners: sampleData.home.banners,
-    collections: sampleData.home.collections.map(
-      ({ products, ...section }) => ({
-        ...section,
-        productIds: products.map((item) => item.id),
-      }),
+    announcements: content.announcements,
+    collections: sampleData.home.sections.flatMap((section) =>
+      section.type === "products"
+        ? [
+            {
+              title: section.title,
+              ...(section.image ? { image: section.image } : {}),
+              productIds: section.products.map((item) => item.id),
+            },
+          ]
+        : [],
     ),
   },
+  content: {
+    ...content,
+    events: content.events.map((event) => ({ ...event, id: event.slug })),
+    articles: content.articles.map((item) => ({ ...item, id: item.slug })),
+    claims: [],
+    reviews: [],
+  } satisfies MockContent,
   gift: sampleData.gift,
   cart: {},
 };
@@ -220,6 +242,8 @@ export const giftOrder: OrderView = (() => {
     quantity,
     refundedQuantity: 0,
     refundableQuantity: quantity,
+    discount: 0,
+    refundedAmount: 0,
     image: item.images[0],
     boxId,
   });
@@ -286,3 +310,49 @@ export function listQuery<T>(
     error: state === "error" ? "데이터를 불러오지 못했습니다." : null,
   };
 }
+
+const productNamed = (id: string) =>
+  sampleData.products.find((item) => item.id === id)!;
+/** 스토리에서만 쓰는 리뷰. 견본 상점과 `seed:catalog` 에는 들어가지 않는다. */
+export const reviewExamples: ReviewRow[] = [
+  {
+    id: "review-1",
+    productId: "financier-butter",
+    productName: productNamed("financier-butter").name,
+    author: "예**",
+    rating: 5,
+    content:
+      "스토리북 예시 리뷰입니다. 사진과 고른 항목이 함께 나오는 모습을 봅니다.",
+    images: [productNamed("financier-butter").images[0]],
+    attributes: [
+      { name: "누구에게", value: "가족" },
+      { name: "단맛", value: "알맞아요" },
+      { name: "보관", value: "실온" },
+    ],
+    optionLabel: "기본",
+    dateLabel: "2026. 10. 14.",
+    reply: "스토리북 예시 답글입니다.",
+    status: "visible",
+    statusLabel: "공개",
+    featured: true,
+  },
+  {
+    id: "review-2",
+    productId: "financier-butter",
+    productName: productNamed("financier-butter").name,
+    author: "시**",
+    rating: 4,
+    content: "스토리북 예시 리뷰입니다. 사진이 없는 리뷰입니다.",
+    images: [],
+    attributes: [
+      { name: "누구에게", value: "회사" },
+      { name: "단맛", value: "덜 달아요" },
+    ],
+    optionLabel: "기본",
+    dateLabel: "2026. 10. 12.",
+    reply: null,
+    status: "visible",
+    statusLabel: "공개",
+    featured: false,
+  },
+];

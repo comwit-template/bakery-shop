@@ -27,10 +27,18 @@ vi.mock("@ssgoi/react", () => ({
 vi.mock("@/services/app/state/user", () => ({
   useUser: Object.assign(() => null, { hydrate() {} }),
 }));
+vi.mock("@/services/app/state/reviews", () => ({
+  useReviews: () => ({ summary: { data: null }, list: {} }),
+}));
 vi.mock("@/services/app/state/cart", () => ({ useCart: () => ({}) }));
 vi.mock("@/services/app/state/catalog", () => ({
   useCatalog: () => ({
-    data: { name: "Store", categories: [] },
+    data: {
+      name: "Store",
+      categories: [],
+      announcements: [{ text: "무료 배송", href: "" }],
+      menus: { events: true },
+    },
     detail: { data: product },
   }),
 }));
@@ -66,7 +74,10 @@ it("moves the store header with the tab group and leaves a single reveal bar on 
   viewport.isMobile = true;
   const tabs = renderGroup(TopLevelLayout, "list");
   expect(tabs).not.toContain('data-slot="app-shell-top"');
-  expect(tabs).toMatch(/tab-shell-top.*bh-header.*tab-shell-pages.*bottom-nav/);
+  // 띠 안내는 머리글과 함께 움직이고, 내용이 없는 메뉴는 나오지 않는다.
+  expect(tabs).toMatch(
+    /tab-shell-top.*bh-notice-bar.*bh-header.*tab-shell-pages.*bottom-nav/,
+  );
   for (const html of [
     detail(),
     renderGroup(EntryLayout, "login"),
@@ -87,6 +98,8 @@ it("keeps desktop navigation and inline purchase options without mobile controls
   viewport.isMobile = false;
   const html = detail();
   expect(html).toContain('aria-label="쇼핑 메뉴"');
+  expect(html).toContain('href="/events"');
+  expect(html).not.toContain('href="/magazine"');
   expect(html).toContain('class="bh-options"');
   expect(html).not.toContain('class="shop-buy-bar"');
   expect(html).not.toContain('data-slot="app-bar"');

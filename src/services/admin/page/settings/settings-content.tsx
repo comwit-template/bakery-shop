@@ -2,7 +2,6 @@
 import { useSettings } from "@/services/admin/state/settings";
 import { QueryMessage } from "@/services/admin/_components/commerce";
 import { GiftEditor } from "./gift-editor";
-import { StorefrontEditor } from "./storefront-editor";
 import { SettingsSection } from "./settings-section";
 export function SettingsContent() {
   const settings = useSettings((s) => ({
@@ -20,7 +19,6 @@ export function SettingsContent() {
         <>
           <SettingsSection settings={settings.data.data} />
           <GiftEditor />
-          <StorefrontEditor />
         </>
       ) : null}
     </QueryMessage>

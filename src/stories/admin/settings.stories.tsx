@@ -18,7 +18,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = { name: "기본" };
 export const Sample: Story = {
-  name: "견본 상점의 홈 배너 · 진열",
+  name: "견본 상점의 쉬는 날과 준비 일수",
   parameters: { apiMock: { data: sampleStore } },
 };
 export const Loading: Story = {

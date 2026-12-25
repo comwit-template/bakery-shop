@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useCart } from "@/services/app/state/cart";
+import { formatMoney } from "@/lib/commerce";
+import { useCoupons } from "@/services/app/state/coupons";
 import { useCheckout } from "@/services/app/state/checkout";
 import { useUser } from "@/services/app/state/user";
 import { AddressSearch } from "@/lib/components/address-search";
@@ -12,6 +14,7 @@ import { Button } from "@/lib/components/ui/button";
 import { Input } from "@/lib/components/ui/input";
 import { TextField } from "@/lib/components/ui/text-field";
 import { CartSummary } from "@/services/app/page/cart/summary";
+import { CouponPicker, useChosenCoupon } from "./coupon-picker";
 import { OrderLines } from "./order-lines";
 
 /** 견본 상점의 주문서. 배송지 칸은 모양만 보여 주고 어디에도 저장하지 않는다. 주문은 이 브라우저에만 남긴다. */
@@ -22,12 +25,15 @@ export function SampleCheckout() {
     cart: shopper ? s.cart.load(shopper.id) : s.cart,
     cartActions: s.actions,
   }));
+  const couponActions = useCoupons((s) => s.actions);
   const { actions, pending, error } = useCheckout((s) => ({
     actions: s.actions,
     pending: s.isSaving,
     error: s.error,
   }));
   const hydrated = useHydrated();
+  const [couponId, setCouponId] = useState<string | null>(null);
+  const coupon = useChosenCoupon(hydrated ? cart.data : null, couponId);
   if (!hydrated || !cart.data)
     return <p className="shop-loading">주문서를 여는 중…</p>;
   const lines = [...cart.data.items, ...cart.data.boxes];
@@ -53,17 +59,27 @@ export function SampleCheckout() {
         className="bh-cart"
         onSubmit={async (event) => {
           event.preventDefault();
-          const id = await actions.placeSample();
+          const id = await actions.placeSample(coupon?.id ?? null);
           if (!id) return;
           router.replace("/account/orders/" + id);
-          await cartActions.refresh();
+          await Promise.all([cartActions.refresh(), couponActions.refresh()]);
         }}
       >
         <div>
           <OrderLines cart={cart.data} />
           <AddressFields />
         </div>
-        <CartSummary cart={cart.data}>
+        <CartSummary
+          cart={cart.data}
+          coupon={coupon}
+          picker={
+            <CouponPicker
+              cart={cart.data}
+              selected={coupon?.id ?? null}
+              onChange={(choice) => setCouponId(choice?.id ?? null)}
+            />
+          }
+        >
           {error && <Alert tone="destructive">{error}</Alert>}
           <Button
             type="submit"
@@ -75,7 +91,7 @@ export function SampleCheckout() {
               lines.some((line) => !line.purchasable)
             }
           >
-            {cart.data.totalLabel} 주문하기
+            {formatMoney(cart.data.total - (coupon?.discount ?? 0))} 주문하기
           </Button>
           <p className="bh-note">
             견본 상점이라 실제로 접수되거나 결제되지 않아요. 주문은 이

@@ -3,7 +3,7 @@ import { useOrders } from "@/services/app/state/orders";
 import { formatArrival } from "@/lib/commerce";
 import { Button } from "@/lib/components/ui/button";
 import { Alert } from "@/lib/components/ui/alert";
-import { GiftBoxLine } from "@/services/app/_components/gift-box-line";
+import { OrderItems } from "./order-items";
 export { OrderDetailSkeleton } from "./skeleton";
 export default function OrderDetail({ orderId }: { orderId: string }) {
   const state = useOrders((s) => ({
@@ -26,8 +26,6 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
         주문을 불러오는 중…
       </p>
     );
-  // 상자에 들어간 줄은 상자 그림으로 보여 주므로 낱개만 따로 적는다.
-  const loose = order.items.filter((item) => !item.boxId);
   const facts = [
     [
       "받을 날",
@@ -45,6 +43,9 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
         ]
       : []),
     ["상품 금액", order.subtotalLabel],
+    ...(order.discount
+      ? [[order.couponName ?? "쿠폰 할인", order.discountLabel]]
+      : []),
     ["배송비", order.shippingLabel],
     ["합계", order.totalLabel],
   ];
@@ -55,33 +56,7 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
         {order.displayNumber ?? order.number} · {order.createdLabel} ·{" "}
         {order.statusLabel} · {order.fulfillmentLabel}
       </p>
-      <ul className="bh-lines">
-        {order.boxes.map((box) => (
-          <li key={box.id}>
-            <GiftBoxLine box={box} />
-          </li>
-        ))}
-        {loose.map((item) => (
-          <li key={item.id}>
-            {item.image && (
-              <img
-                src={item.image.thumb ?? item.image.url}
-                width={item.image.width}
-                height={item.image.height}
-                alt=""
-              />
-            )}
-            <div>
-              <h2>{item.name}</h2>
-              <p>
-                {item.optionLabel !== "기본" && `${item.optionLabel} · `}
-                {item.quantity}개
-              </p>
-              <strong>{item.priceLabel}</strong>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <OrderItems order={order} />
       <dl>
         {facts.map(([name, value]) => (
           <div key={name}>

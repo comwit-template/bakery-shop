@@ -7,6 +7,7 @@ import { Gallery } from "./gallery";
 import { Purchase } from "./purchase";
 import { Facts, Story } from "./story";
 import { ProductNotFound } from "./not-found";
+import { Reviews } from "./reviews";
 
 export { ProductDetailSkeleton } from "./skeleton";
 export { ProductNotFound } from "./not-found";
@@ -58,6 +59,7 @@ export default function ProductDetail({
         {!isMobile && <Facts facts={product.detail.facts} />}
       </section>
       <Story detail={product.detail} showFacts={isMobile} />
+      <Reviews productId={product.id} />
       {isMobile && purchase}
     </main>
   );

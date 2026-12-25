@@ -14,6 +14,7 @@ import type {
   SettingsView,
   DashboardView,
 } from "@/lib/commerce";
+import { emptyContent, type MockContent } from "./content";
 import type { User } from "@/services/app/api/user";
 import {
   product,
@@ -25,6 +26,7 @@ import {
 } from "../fixtures";
 
 export type MockData = {
+  content: MockContent;
   storefront: StorefrontInput;
   products: ProductView[];
   categories: CategoryView[];
@@ -64,6 +66,7 @@ export function createMockData(): MockData {
     arriveOn: null,
     gift: defaultGiftSettings(),
     storefront: emptyStorefront(),
+    content: emptyContent(),
     settings,
     dashboard,
     appUser: user,

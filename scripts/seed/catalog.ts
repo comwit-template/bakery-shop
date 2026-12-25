@@ -1,11 +1,14 @@
 import "server-only";
 import type { ImageAsset } from "../../src/lib/image";
 import { sampleData } from "../../src/lib/sample-shop";
+import { sampleContent } from "../../src/lib/sample-shop/content-items";
+import { homeSection } from "../../src/lib/storefront";
 import {
   catalogRepository,
   giftRepository,
   storefrontRepository,
 } from "../../src/server/repository";
+import { contentImages, seedContent } from "./content";
 
 export const SEED_OWNER = "sample-seed";
 
@@ -20,13 +23,16 @@ export function samplePhotos(): Record<string, string> {
     ]),
     ...categories.flatMap((category) => category.image ?? []),
     ...home.banners.map((banner) => banner.image),
-    ...home.collections.flatMap((section) => section.image ?? []),
+    ...home.sections.flatMap((section) =>
+      section.type === "products" ? (section.image ?? []) : [],
+    ),
+    ...contentImages(),
   ];
   return Object.fromEntries(images.map(({ url }) => [url, "public" + url]));
 }
 
 /**
- * 견본 카테고리·상품·상세페이지·재고·홈 진열을 DB 로 옮긴다. 중간에 멈춰도 다시 실행하면 없는 것만 채운다.
+ * 견본 카테고리·상품·상세페이지·재고·홈 진열과 이벤트·쿠폰·매거진·공지를 DB 로 옮긴다. 중간에 멈춰도 다시 실행하면 없는 것만 채운다.
  * 이미 있는 카테고리와 상품, 저장한 홈 진열과 선물 설정은 덮지 않는다.
  */
 export async function seedCatalog(photos: Record<string, ImageAsset>) {
@@ -129,13 +135,27 @@ export async function seedCatalog(photos: Record<string, ImageAsset>) {
             (slug) => productIds.get(slug) ?? slug,
           ),
       })),
-      collections: home.collections.map(({ title, image, products }) => ({
-        title,
-        ...(image ? { image: uploaded(image) } : {}),
-        productIds: products.flatMap((p) => productIds.get(p.slug) ?? []),
-      })),
+      announcements: sampleContent().announcements,
+      sections: [
+        ...home.sections.map((section) =>
+          section.type === "products"
+            ? homeSection("products", {
+                title: section.title,
+                source: section.source,
+                productIds: section.products.flatMap(
+                  (product) => productIds.get(product.slug) ?? [],
+                ),
+                limit: 24,
+                ...(section.image ? { image: uploaded(section.image) } : {}),
+              })
+            : homeSection(section.type),
+        ),
+        // 산 손님의 리뷰를 대표로 걸면 그때부터 나온다.
+        homeSection("reviews"),
+      ],
     });
   const giftKept = Boolean(await giftRepository.find());
   if (!giftKept) await giftRepository.save(sampleData.gift);
-  return { added, homeKept, giftKept };
+  const contentAdded = await seedContent(photos, productIds, SEED_OWNER);
+  return { added, homeKept, giftKept, contentAdded };
 }

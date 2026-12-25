@@ -14,3 +14,13 @@ export const shopInfo = {
   phone: "010-0000-0000",
   email: "hello@example.com",
 } as const;
+
+/** 리뷰에 함께 적는 항목. 업종에 맞게 바꾼다. 비우면 별점과 글만 받는다. */
+export const reviewFields = [
+  {
+    name: "누구에게",
+    options: ["내가 먹으려고", "가족", "친구", "회사", "답례품"],
+  },
+  { name: "단맛", options: ["덜 달아요", "알맞아요", "달아요"] },
+  { name: "보관", options: ["받은 날 먹음", "실온", "냉동했다가 데움"] },
+] as const;

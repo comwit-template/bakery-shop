@@ -1,26 +1,54 @@
 "use client";
 import Link from "next/link";
+import { Suspense } from "react";
 import { Gift, Search, ShoppingBag, UserRound } from "lucide-react";
 import { useMobile } from "@comwit/ui";
 import { useCart } from "@/services/app/state/cart";
 import { useCatalog } from "@/services/app/state/catalog";
 import { useUser } from "@/services/app/state/user";
+import type { StorefrontView } from "@/lib/storefront";
 import { shopInfo } from "@/lib/shop-info";
+import { contentMenus } from "@/lib/ui-text";
 import { useHydrated } from "@/lib/use-hydrated";
+import { AnnouncementBar } from "@/services/app/_components/announcement-bar";
 
 // Non-tab desktop routes have no mobile back bar. Keep their navigation in the group.
 export function DesktopShopNavigation() {
   const { isMobile, detected } = useMobile();
-  return detected && !isMobile ? <StoreNavigation desktop /> : null;
+  return detected && !isMobile ? <StoreHeader desktop /> : null;
 }
 
 export function ShopHeader() {
   const { isMobile } = useMobile();
-  return <StoreNavigation desktop={!isMobile} />;
+  return <StoreHeader desktop={!isMobile} />;
 }
 
-function StoreNavigation({ desktop }: { desktop: boolean }) {
-  const home = useCatalog((s) => s.home.load()).data;
+/** 띠 안내와 메뉴는 같은 홈 내용으로 그린다. 기다리는 동안에도 가게 이름과 도구는 보인다. */
+function StoreHeader({ desktop }: { desktop: boolean }) {
+  return (
+    <Suspense fallback={<StoreNavigation desktop={desktop} home={null} />}>
+      <LoadedHeader desktop={desktop} />
+    </Suspense>
+  );
+}
+
+function LoadedHeader({ desktop }: { desktop: boolean }) {
+  const home = useCatalog((s) => s.home.suspend()).data;
+  return (
+    <>
+      <AnnouncementBar items={home?.announcements ?? []} />
+      <StoreNavigation desktop={desktop} home={home} />
+    </>
+  );
+}
+
+function StoreNavigation({
+  desktop,
+  home,
+}: {
+  desktop: boolean;
+  home: StorefrontView | null;
+}) {
   return (
     <header className="bh-header">
       <div className="bh-header-row">
@@ -39,6 +67,14 @@ function StoreNavigation({ desktop }: { desktop: boolean }) {
                 {category.name}
               </Link>
             ))}
+            {contentMenus.map(
+              ({ menu, href, label }) =>
+                home?.menus[menu] && (
+                  <Link key={href} href={href}>
+                    {label}
+                  </Link>
+                ),
+            )}
           </nav>
         )}
         <div className="bh-tools">
