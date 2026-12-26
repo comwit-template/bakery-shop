@@ -38,7 +38,7 @@ export const categories = [
   { id: "madeleine", name: "마들렌", image: "madeleine-honey-cell.webp" },
   { id: "canele", name: "까눌레", image: "canele-vanilla-cell.webp" },
   { id: "cookie", name: "쿠키", image: "cookie-walnut-cell.webp" },
-  { id: "pound", name: "파운드", image: "pound-lemon.webp" },
+  { id: "pound", name: "파운드", image: "pound-lemon-touch.webp" },
   { id: "set", name: "선물 세트", image: "set-afternoon.webp" },
   { id: "favor", name: "답례품", image: "favor-duo.webp" },
 ];
