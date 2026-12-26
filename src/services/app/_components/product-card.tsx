@@ -44,10 +44,18 @@ export function ProductCard({
           {soldOut && <span>품절</span>}
         </div>
         <h3>{product.name}</h3>
-        <p>{isBox ? "4구부터 골라 담아요" : product.priceLabel}</p>
+        <p>
+          {isBox
+            ? `상자 ${product.priceLabel} · 과자 별도`
+            : product.priceLabel}
+        </p>
       </Link>
       {isBox ? (
-        <Link href="/gift" aria-label="과자 골라 담기" className="bh-card-add">
+        <Link
+          href="/gift"
+          aria-label="선물 상자 구성하기"
+          className="bh-card-add"
+        >
           <Gift aria-hidden="true" />
         </Link>
       ) : (

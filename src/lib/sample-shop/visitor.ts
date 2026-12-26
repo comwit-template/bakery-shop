@@ -245,7 +245,9 @@ export const sampleOrders: CustomerOrdersAPI & {
       cart.arriveProblem ||
       (cart.boxes.length && !cart.arriveOn)
     )
-      throw new Error("장바구니를 확인해 주세요.");
+      throw new Error(
+        "견본 주문을 저장하지 못했습니다. 장바구니에서 수량과 도착일을 확인해 주세요.",
+      );
     const coupon = couponId
       ? quoteSampleCoupon(couponId, sampleDiscountLines(), cart.shippingFee)
       : null;
@@ -308,7 +310,7 @@ export const sampleOrders: CustomerOrdersAPI & {
         name: "",
         phone: "",
         postalCode: "",
-        address: "견본 주문은 배송하지 않아요.",
+        address: "저장하지 않음",
         detail: "",
         memo: "",
       },

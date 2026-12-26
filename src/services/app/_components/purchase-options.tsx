@@ -86,7 +86,10 @@ export function PurchaseOptions({
         </div>
       )}
       {sku && sku.available > 0 && sku.available <= 12 && (
-        <p className="bh-note">지금 {sku.available}개 남아 있어요.</p>
+        <p className="bh-note">
+          남은 수량 {sku.available}
+          {sku.options[0]?.name === "묶음" ? "묶음" : "개"}
+        </p>
       )}
       {cart.error && <Alert tone="destructive">{cart.error}</Alert>}
       <div className="bh-buy">
@@ -96,14 +99,14 @@ export function PurchaseOptions({
           disabled={!sku || !canBuy || cart.busy}
           onClick={() => void submit(false)}
         >
-          장바구니
+          담기
         </Button>
         <Button
           size="lg"
           disabled={!sku || !canBuy || cart.busy}
           onClick={() => void submit(true)}
         >
-          {canBuy ? "바로 구매" : "품절"}
+          {canBuy ? "담고 장바구니로" : "품절"}
         </Button>
       </div>
       {product.boxImage && canBuy && (
@@ -119,8 +122,8 @@ export function PurchaseOptions({
         >
           <img src={product.boxImage.url} alt="" width={56} height={56} />
           <span>
-            선물 상자에 담기
-            <small>4구, 6구, 9구 가운데 골라요</small>
+            선물 상자 구성하기
+            <small>상자와 과자 가격을 합산합니다</small>
           </span>
           <Gift aria-hidden="true" />
         </Button>

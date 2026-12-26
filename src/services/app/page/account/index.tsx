@@ -37,13 +37,13 @@ const mine: Row[] = [
     menu: "coupons",
   },
   { href: "/cart", label: "장바구니", icon: ShoppingBag },
-  { href: "/gift", label: "선물 상자 담기", icon: Gift },
+  { href: "/gift", label: "선물 상자 구성하기", icon: Gift },
 ];
 const shop: Row[] = [
   { href: "/events", label: "이벤트", icon: CalendarHeart, menu: "events" },
   { href: "/magazine", label: "매거진", icon: BookOpen, menu: "articles" },
   { href: "/notices", label: "공지", icon: Megaphone, menu: "notices" },
-  { href: "/faq", label: "자주 묻는 것", icon: CircleHelp, menu: "faqs" },
+  { href: "/faq", label: "자주 묻는 질문", icon: CircleHelp, menu: "faqs" },
 ];
 
 function ContentRows({ rows }: { rows: Row[] }) {
@@ -86,8 +86,8 @@ export default function Account() {
           <>
             {sampleShop && (
               <p className="bh-note">
-                견본 상점이라 로그인 없이 볼 수 있어요. 주문은 이 브라우저에만
-                남아요.
+                로그인 없이 이용할 수 있습니다. 견본 주문은 이 브라우저에만
+                저장합니다.
               </p>
             )}
             <Recover fallback={<Rows rows={mine} />}>

@@ -36,14 +36,14 @@ export function sampleContent(now = Date.now()): SampleContent {
   return {
     announcements: [
       {
-        text: "받을 날을 고르면 그 날짜에 맞춰 구워요",
+        text: "도착일에 맞춰 굽고 포장합니다",
         href: "/gift",
         startsAt: null,
         endsAt: null,
         enabled: true,
       },
       {
-        text: "새해 상자 예약을 받고 있어요",
+        text: "새해 선물 세트와 쿠폰 보기",
         href: "/events/new-year-box",
         startsAt: day(-2),
         endsAt: day(25),
@@ -86,7 +86,8 @@ export function sampleContent(now = Date.now()): SampleContent {
       {
         slug: "new-year-box",
         title: "새해 인사를 담은 상자",
-        summary: "받을 날을 먼저 고르세요. 그 날짜에 맞춰 굽고 리본을 묶어요.",
+        summary:
+          "원하는 도착일에 맞춰 구워요. 직접 구성한 상자에는 카드 문구도 적어 드려요.",
         image: photo("event-newyear.webp"),
         mobileImage: photo("season-newyear.webp"),
         couponId: "PRESENT5000",
@@ -95,7 +96,7 @@ export function sampleContent(now = Date.now()): SampleContent {
         status: "published",
         body: [
           text(
-            "## 받을 날부터 고르세요\n\n장바구니나 상자 담기 화면의 달력에서 날짜를 고르면 돼요. 준비에 이틀이 걸려서 빨라야 사흘 뒤에 받으세요. 쉬는 날은 달력에서 고를 수 없어요.\n\n댁마다 받는 날이 다르면 주문을 나눠 주세요. 주문 한 건은 한 곳으로, 한 날짜에 보내요.",
+            "## 선물 도착일\n\n굽고 포장하는 데 휴무일을 제외하고 이틀이 걸립니다. 그다음 영업일부터 도착일을 선택할 수 있습니다.\n\n배송지나 도착일이 다르면 각각 주문해 주세요.",
           ),
           products(
             "그대로 건네는 상자",
@@ -107,10 +108,10 @@ export function sampleContent(now = Date.now()): SampleContent {
           image(
             "pack-card.webp",
             "버터색 상자의 리본 아래로 빈 카드를 끼우는 손",
-            "카드에는 60자까지 적어 드려요",
+            "골라 담는 선물 상자에 카드 문구 60자까지",
           ),
           text(
-            "## 카드에 이렇게 적어 보세요\n\n- 새해 복 많이 받으세요. 올해도 고마웠어요.\n- 바쁘실 때 하나씩 꺼내 드세요.\n- 멀리서 마음만 먼저 보내요.",
+            "## 카드에 이렇게 적어 보세요\n\n- 지난 한 해 고마웠어요. 새해 복 많이 받으세요.\n- 바쁘실 때 하나씩 꺼내 드세요.\n- 멀리서 마음만 먼저 보내요.",
           ),
           products("맛을 직접 고르고 싶다면", "gift-box"),
         ],
@@ -127,7 +128,7 @@ export function sampleContent(now = Date.now()): SampleContent {
         status: "published",
         body: [
           text(
-            "## 색부터 진해요\n\n흑임자를 갈아 넣은 까눌레는 속이 회색이고, 호지차를 우려 넣은 까눌레는 옅은 갈색이에요. 단맛보다 고소한 맛이 먼저 와요.",
+            "## 고소한 까눌레 두 가지\n\n흑임자 까눌레는 반죽과 글레이즈에 모두 흑임자를 넣어요. 호지차 까눌레는 우유에 찻잎을 진하게 우려 구수한 향이 남아요.",
           ),
           image(
             "set-canele-section.webp",
@@ -142,14 +143,15 @@ export function sampleContent(now = Date.now()): SampleContent {
             "pound-chestnut",
           ),
           text(
-            "## 한 상자에 모아 담기\n\n6구나 9구 상자를 진한 맛으로만 채워도 좋아요. 쿠폰은 상자 값과 담은 과자 값을 더해 20,000원부터 쓸 수 있어요. [상자 담으러 가기](/gift)",
+            "## 한 상자에 모아 담기\n\n골라 담는 선물 상자는 상자와 과자 합계가 20,000원 이상이면 2,000원 쿠폰을 쓸 수 있습니다. [선물 상자 구성하기](/gift)",
           ),
         ],
       },
       {
         slug: "plan-your-favors",
         title: "답례품은 두 주 먼저",
-        summary: "10개, 20개, 50개 묶음. 받을 날까지 한 번에 정해요.",
+        summary:
+          "한 분께 휘낭시에 2개 또는 사브레 3개씩, 10명분부터 준비합니다.",
         image: photo("favor-duo-touch.webp"),
         mobileImage: photo("season-thanks.webp"),
         couponId: null,
@@ -158,7 +160,7 @@ export function sampleContent(now = Date.now()): SampleContent {
         status: "published",
         body: [
           text(
-            "## 개수를 먼저 정해 주세요\n\n모이는 분보다 두세 개 넉넉하게 준비하면 마음이 편해요. 묶음마다 값이 적혀 있으니 옵션에서 개수를 골라 보세요.",
+            "## 한 분께 드릴 구성\n\n10명에게 하나씩 나누려면 휘낭시에 답례품은 10개 묶음, 사브레는 10봉 묶음을 고르면 됩니다.",
           ),
           products("나눠 드리기 좋은 묶음", "favor-duo", "favor-cookie"),
           image(
@@ -256,7 +258,7 @@ export function sampleContent(now = Date.now()): SampleContent {
         publishedAt: day(-17),
         body: [
           text(
-            "마실 것을 먼저 정하면 과자 고르기가 쉬워요. 저희가 자주 같이 먹는 짝을 적어 볼게요.\n\n## 홍차\n\n떫은맛이 있어서 버터가 많은 과자와 잘 맞아요. 우유를 넣어 마신다면 얼그레이 휘낭시에를, 그냥 마신다면 레몬 마들렌을 곁들여 보세요.",
+            "## 홍차\n\n떫은맛이 있어서 버터가 많은 과자와 잘 맞아요. 우유를 넣어 마신다면 얼그레이 휘낭시에를, 그냥 마신다면 레몬 마들렌을 곁들여 보세요.",
           ),
           products("홍차 옆에", "financier-earlgrey", "madeleine-lemon"),
           text(
@@ -268,13 +270,13 @@ export function sampleContent(now = Date.now()): SampleContent {
       {
         slug: "how-to-fill-a-box",
         title: "상자를 채우는 순서",
-        summary: "좋아하는 맛 하나, 받는 분이 아는 맛 하나.",
+        summary: "9구 상자에 담기 좋은 맛 조합과 보관 팁.",
         image: photo("gift-box-section.webp"),
         status: "published",
         publishedAt: day(-26),
         body: [
           text(
-            "아홉 칸 앞에서 망설여진다면 이 순서대로 담아 보세요.\n\n1. **아는 맛부터** 플레인 휘낭시에나 꿀 마들렌을 두세 칸에 담아요\n2. **진한 맛은 한두 칸** 흑임자나 초콜릿은 가운데에 두면 색도 살아요\n3. **과일은 떨어뜨려서** 레몬과 유자를 나란히 두면 향이 비슷해져요\n4. **쿠키를 마지막에** 오래 두고 먹기 좋아서 끝까지 남아도 괜찮아요",
+            "아홉 칸에 부드러운 맛부터 진한 맛까지 나눠 담는 조합이에요.\n\n1. **기본 3칸** 플레인 휘낭시에 2개와 꿀 마들렌 1개\n2. **진한 맛 2칸** 흑임자 까눌레와 초코 딥 마들렌 1개씩\n3. **상큼한 맛 2칸** 레몬 글레이즈 마들렌과 유자 마들렌 1개씩\n4. **바삭한 맛 2칸** 소금버터 쿠키와 메이플 호두 쿠키 1개씩",
           ),
           products("상자 고르기", "gift-box"),
           text(
@@ -303,7 +305,7 @@ export function sampleContent(now = Date.now()): SampleContent {
         status: "published",
         publishedAt: day(-6),
         content:
-          "일요일과 새해 첫날, 설 연휴에는 굽지 않아요. 쉬는 날은 받을 날 달력에서 고를 수 없게 표시해 두었어요.\n\n- 준비하는 데 이틀이 걸려요\n- 연휴 앞뒤에는 배송이 하루 이틀 늦어질 수 있어요\n- 명절 선물은 연휴가 시작되기 사흘 전까지 받도록 고르시면 안전해요",
+          "일요일과 새해 첫날, 설 연휴에는 굽지 않아요. 휴무일에는 도착일을 지정할 수 없습니다.\n\n- 준비하는 데 이틀이 걸려요\n- 연휴 앞뒤에는 배송이 하루 이틀 늦어질 수 있어요\n- 명절 선물은 연휴가 시작되기 사흘 전까지 받도록 고르시면 안전해요",
       },
       {
         id: "canele-day",
@@ -325,27 +327,27 @@ export function sampleContent(now = Date.now()): SampleContent {
       },
       {
         id: "coupon-guide",
-        title: "쿠폰은 이렇게 쓰세요",
+        title: "쿠폰 사용과 환불",
         pinned: false,
         status: "published",
         publishedAt: day(-28),
         content:
-          "이벤트나 마이의 **쿠폰**에서 받은 뒤, 주문서에서 고르면 돼요.\n\n- 주문 한 건에 한 장을 써요\n- 골라 담는 상자는 상자 값과 담은 과자 값을 더해서 계산해요\n- 배송비는 깎이지 않아요\n- 결제하지 않고 취소한 주문의 쿠폰은 바로 돌아와요\n- 결제한 뒤 환불하면 쿠폰은 돌아오지 않고, 실제로 낸 금액을 돌려드려요",
+          "이벤트 또는 마이의 **쿠폰**에서 받은 쿠폰을 주문서에서 선택합니다.\n\n- 주문당 한 장만 사용할 수 있습니다.\n- 골라 담는 선물 상자는 상자와 과자 가격을 합산합니다.\n- 배송비는 할인 대상에서 제외합니다.\n- 결제 전 주문을 취소하면 쿠폰을 바로 돌려드립니다.\n- 결제 후에는 실제 결제 금액만 환불하며 쿠폰은 돌려드리지 않습니다.",
       },
     ],
     faqs: (
       [
         [
-          "받을 날을 정할 수 있나요?",
-          "네. 장바구니나 상자 담기 화면의 달력에서 고르면 그 날짜에 맞춰 구워 보내요. 날짜를 고르지 않은 낱개 주문은 준비되는 대로 보내요.",
+          "도착일을 지정할 수 있나요?",
+          "선물 상자를 직접 구성할 때는 도착일을 선택합니다. 장바구니에서 주문 전체의 도착일을 바꿀 수 있습니다. 낱개 상품은 도착일을 지정하지 않으면 준비하는 대로 발송합니다.",
         ],
         [
           "며칠 전에 주문해야 하나요?",
-          "준비에 이틀이 걸려요. 달력에서 가장 빠른 날을 볼 수 있어요. 답례품은 두 주 전에 주문해 주시면 좋아요.",
+          "휴무일을 제외하고 준비에 이틀이 걸립니다. 가장 빠른 도착일은 달력에서 확인할 수 있습니다. 답례품은 행사 2주 전 주문을 권합니다.",
         ],
         [
           "여러 곳으로 나눠 보낼 수 있나요?",
-          "주문 한 건은 한 곳으로만 보내요. 받는 곳이 다르면 주문을 나눠 주세요.",
+          "한 주문은 한 주소로 배송합니다. 배송지가 여러 곳이면 주소별로 나눠 주문해 주세요.",
         ],
         [
           "카드에 글을 적을 수 있나요?",
@@ -365,7 +367,7 @@ export function sampleContent(now = Date.now()): SampleContent {
         ],
         [
           "직접 찾으러 가도 되나요?",
-          "지금은 택배로만 보내 드려요. 배송비는 3,000원이고 상품 금액이 50,000원 이상이면 무료예요.",
+          "택배로만 배송합니다. 배송비는 3,000원이며 쿠폰 할인 전 상품 금액이 50,000원 이상이면 무료입니다.",
         ],
       ] as const
     ).map(([question, answer], index) => ({

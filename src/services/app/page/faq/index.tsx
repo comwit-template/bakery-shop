@@ -12,7 +12,7 @@ import { useNotices } from "@/services/app/state/notices";
 export default function Faq() {
   return (
     <main className="bh-page bh-order">
-      <h1>자주 묻는 것</h1>
+      <h1>자주 묻는 질문</h1>
       <Suspense fallback={<p role="status">불러오는 중…</p>}>
         <Questions />
       </Suspense>

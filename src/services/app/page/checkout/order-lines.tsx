@@ -2,7 +2,7 @@
 import { formatArrival, formatMoney, type CartView } from "@/lib/commerce";
 import { GiftBoxLine } from "@/services/app/_components/gift-box-line";
 
-/** 주문서의 상자, 상품, 받을 날. 실제 주문서와 견본 주문서가 함께 쓴다. */
+/** 주문서의 상자, 상품, 도착일. 실제 주문서와 견본 주문서가 함께 쓴다. */
 export function OrderLines({
   cart,
 }: {
@@ -38,11 +38,9 @@ export function OrderLines({
         ))}
       </ul>
       <p className="bh-arrive-line">
-        <span>받을 날</span>
+        <span>도착일</span>
         <strong>
-          {cart.arriveOn
-            ? formatArrival(cart.arriveOn)
-            : "준비되는 대로 보내 드려요"}
+          {cart.arriveOn ? formatArrival(cart.arriveOn) : "미지정"}
         </strong>
       </p>
     </>

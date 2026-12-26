@@ -170,7 +170,7 @@ export const items: SampleItem[] = [
     "바닐라 까눌레",
     "canele",
     3800,
-    "진하게 구운 껍질 속에 커스터드처럼 말랑한 속이 들어 있어요.",
+    "겉은 진한 캐러멜 맛이 나고 속은 커스터드처럼 말랑해요.",
     ["financier-caramel", "canele-sesame", "madeleine-yuja"],
     {
       taste: "바닐라, 진한 캐러멜",
@@ -195,10 +195,7 @@ export const items: SampleItem[] = [
       made: "버터, 밀가루, 설탕, 달걀, 소금",
       allergy: "우유, 달걀, 밀",
       section: "결이 보이게 두껍게 구워 부드럽게 부서져요.",
-      touch: [
-        "톡 부러지는 두께",
-        "2cm 가까이 두툼해서 하나만 먹어도 든든해요.",
-      ],
+      touch: ["톡 부러지는 두께", "두께가 2cm에 가까워요."],
     },
   ),
   piece(
@@ -381,7 +378,7 @@ export const items: SampleItem[] = [
       made: "우유, 달걀, 설탕, 밀가루, 버터, 호지차",
       allergy: "우유, 달걀, 밀",
       section: "우유에 호지차를 진하게 우려 반죽해요.",
-      touch: ["구수한 끝 맛", "단맛이 적어 어른들께도 좋아요."],
+      touch: ["구수한 끝맛", "단맛은 약하고 구수한 차 향이 남아요."],
     },
     0,
   ),
@@ -507,7 +504,7 @@ export const items: SampleItem[] = [
     name: "골라 담는 선물 상자",
     category: "set",
     price: 2500,
-    description: "상자를 고르고 좋아하는 과자를 한 칸씩 채워요.",
+    description: "상자 가격에 선택한 과자 가격을 더합니다.",
     images: ["gift-box.webp", "gift-box-section.webp"],
     variants: {
       name: "크기",
@@ -521,7 +518,7 @@ export const items: SampleItem[] = [
       {
         image: "gift-box-section.webp",
         title: "칸마다 다른 맛으로",
-        text: "열여섯 가지 구움과자 가운데 골라 채워요.",
+        text: "16가지 구움과자 중에서 골라요. 같은 맛을 여러 칸에 담아도 좋아요.",
       },
       {
         image: "pack-card.webp",
@@ -544,7 +541,7 @@ export const items: SampleItem[] = [
     category: "set",
     price: 21000,
     stock: 15,
-    description: "플레인 휘낭시에 셋, 꿀 마들렌 셋을 담은 기본 선물이에요.",
+    description: "플레인 휘낭시에와 꿀 마들렌을 3개씩 담은 6구 세트예요.",
     images: ["set-afternoon.webp", "set-afternoon-section.webp"],
     scenes: [
       {
@@ -645,7 +642,8 @@ export const items: SampleItem[] = [
     name: "휘낭시에 두 개 답례품",
     category: "favor",
     price: 62000,
-    description: "플레인 휘낭시에를 두 개씩 담아 리본을 묶었어요.",
+    description:
+      "플레인 휘낭시에를 2개씩 포장합니다. 10명, 20명, 50명분 중에서 고르세요.",
     images: ["favor-duo.webp", "favor-duo-section.webp"],
     variants: {
       name: "묶음",
@@ -686,7 +684,7 @@ export const items: SampleItem[] = [
     name: "사브레 한 봉 답례품",
     category: "favor",
     price: 42000,
-    description: "바닐라 사브레 세 개를 투명한 봉투에 담았어요.",
+    description: "한 봉에 바닐라 사브레 3개씩, 10·20·50봉 단위로 준비합니다.",
     images: ["favor-cookie.webp", "favor-cookie-section.webp"],
     variants: {
       name: "묶음",
@@ -704,8 +702,8 @@ export const items: SampleItem[] = [
       },
       {
         image: "favor-cookie-touch.webp",
-        title: "작은 리본으로 마무리",
-        text: "아이들 모임이나 회사 답례에도 부담이 없어요.",
+        title: "한 분께 한 봉씩",
+        text: "한 봉씩 리본을 묶어 보내요.",
       },
     ],
     facts: [
@@ -734,7 +732,7 @@ export const banners: {
     image: "banner-1.webp",
     color: "#efcd89",
     title: "한 칸씩 골라 담는 선물 상자",
-    text: "4구, 6구, 9구에 좋아하는 맛만 채워요.",
+    text: "4구, 6구, 9구 · 과자값 별도",
     path: "/gift",
   },
   {
@@ -832,4 +830,4 @@ export const gift = {
   ],
 };
 
-export const detailNotice = "사진, 가격, 재료 표시는 예시예요.";
+export const detailNotice = "";

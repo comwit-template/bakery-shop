@@ -25,16 +25,20 @@ export function ShopFooter() {
             <Link href="/account/orders">주문 내역</Link>
           </nav>
         </div>
-        <p>
-          {shopInfo.company} · 대표 {shopInfo.owner} · 사업자등록번호{" "}
-          {shopInfo.businessNumber} · 통신판매업 {shopInfo.mailOrderNumber}
-          <br />
-          {[shopInfo.address, shopInfo.hours, shopInfo.phone, shopInfo.email]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-        {sampleShop && (
-          <p>견본 상점이에요. 실제로 주문되거나 결제되지 않아요.</p>
+        {sampleShop ? (
+          <p>
+            {shopInfo.hours} · 견본 주문은 가게에 전송하지 않으며 결제도
+            없습니다.
+          </p>
+        ) : (
+          <p>
+            {shopInfo.company} · 대표 {shopInfo.owner} · 사업자등록번호{" "}
+            {shopInfo.businessNumber} · 통신판매업 {shopInfo.mailOrderNumber}
+            <br />
+            {[shopInfo.address, shopInfo.hours, shopInfo.phone, shopInfo.email]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
         )}
       </div>
     </footer>

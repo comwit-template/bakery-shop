@@ -30,9 +30,7 @@ export function Reviews({ productId }: { productId: string }) {
     return (
       <section className="bh-review" aria-label="리뷰">
         <h2>리뷰</h2>
-        <p className="bh-note">
-          아직 리뷰가 없어요. 과자를 보내 드린 뒤 주문 상세에서 남길 수 있어요.
-        </p>
+        <p className="bh-note">아직 리뷰가 없습니다.</p>
       </section>
     );
   return (

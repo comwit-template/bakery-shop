@@ -217,7 +217,7 @@ export const storefrontText = {
     home: "홈",
     products: "상품 목록",
     "product-detail": "상품 상세",
-    gift: "선물 상자 담기",
+    gift: "선물 상자 구성하기",
     cart: "장바구니",
     checkout: "주문서",
     "checkout-result": "주문 결과",
@@ -242,5 +242,5 @@ export const contentMenus = [
 ] as const;
 export const helpMenus = [
   { menu: "notices", href: "/notices", label: "공지" },
-  { menu: "faqs", href: "/faq", label: "자주 묻는 것" },
+  { menu: "faqs", href: "/faq", label: "자주 묻는 질문" },
 ] as const;

@@ -67,6 +67,12 @@ export function BannerRail({
               <span>
                 <strong>{banner.title}</strong>
                 {banner.text && <small>{banner.text}</small>}
+                {banner.href === "/gift" && (
+                  <span className="bh-banner-action">
+                    선물 상자 구성하기{" "}
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </span>
+                )}
               </span>
             )}
           </Link>

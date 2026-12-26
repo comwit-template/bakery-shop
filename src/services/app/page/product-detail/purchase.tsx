@@ -24,7 +24,7 @@ export function Purchase({
     return (
       <div className={mobile ? "shop-buy-bar" : "bh-options"}>
         <Button asChild size="lg" className="w-full">
-          <Link href="/gift">과자 골라 담기</Link>
+          <Link href="/gift">선물 상자 구성하기</Link>
         </Button>
       </div>
     );
@@ -38,7 +38,11 @@ export function Purchase({
           disabled={!canBuy}
           onClick={() => setOpen(true)}
         >
-          {canBuy ? `${product.priceLabel} 담기` : "품절"}
+          {canBuy
+            ? product.skus.length > 1
+              ? "옵션·수량 선택"
+              : `${product.priceLabel} 수량 선택`
+            : "품절"}
         </Button>
       </div>
       <BottomSheet open={open} onOpenChange={setOpen}>

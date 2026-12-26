@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useCart } from "@/services/app/state/cart";
-import { formatMoney } from "@/lib/commerce";
 import { useCoupons } from "@/services/app/state/coupons";
 import { useCheckout } from "@/services/app/state/checkout";
 import { useUser } from "@/services/app/state/user";
@@ -37,10 +36,11 @@ export function SampleCheckout() {
   if (!hydrated || !cart.data)
     return <p className="shop-loading">주문서를 여는 중…</p>;
   const lines = [...cart.data.items, ...cart.data.boxes];
+  const unavailable = lines.some((line) => !line.purchasable);
   if (!lines.length)
     return (
       <main className="bh-page">
-        <h1>주문서</h1>
+        <h1>견본 주문서</h1>
         <div className="bh-empty">
           <img src="/gift/box.webp" alt="" width={480} height={480} />
           <p>주문할 과자가 없어요.</p>
@@ -54,7 +54,7 @@ export function SampleCheckout() {
     );
   return (
     <main className="bh-page">
-      <h1>주문서</h1>
+      <h1>견본 주문서</h1>
       <form
         className="bh-cart"
         onSubmit={async (event) => {
@@ -81,22 +81,29 @@ export function SampleCheckout() {
           }
         >
           {error && <Alert tone="destructive">{error}</Alert>}
+          {(cart.data.arriveProblem || unavailable) && (
+            <Alert tone="destructive">
+              {cart.data.arriveProblem || "재고가 부족한 상품이 있습니다."}{" "}
+              <Link className="underline" href="/cart">
+                장바구니에서 변경하기
+              </Link>
+            </Alert>
+          )}
+          <p className="bh-note" id="sample-order-notice">
+            실제 주문 접수, 결제, 배송은 없습니다. 배송지를 제외한 주문 내역만
+            이 브라우저에 저장합니다.
+          </p>
           <Button
+            aria-describedby="sample-order-notice"
             type="submit"
             size="lg"
             className="w-full"
             disabled={
-              pending ||
-              Boolean(cart.data.arriveProblem) ||
-              lines.some((line) => !line.purchasable)
+              pending || Boolean(cart.data.arriveProblem) || unavailable
             }
           >
-            {formatMoney(cart.data.total - (coupon?.discount ?? 0))} 주문하기
+            {pending ? "저장 중…" : "견본 주문 저장하기"}
           </Button>
-          <p className="bh-note">
-            견본 상점이라 실제로 접수되거나 결제되지 않아요. 주문은 이
-            브라우저에만 남고 배송지는 저장하지 않아요.
-          </p>
         </CartSummary>
       </form>
     </main>
@@ -108,7 +115,8 @@ function AddressFields() {
   const detail = useRef<HTMLInputElement>(null);
   return (
     <section className="bh-fields">
-      <h2>받는 분</h2>
+      <h2>받는 분 (입력 생략 가능)</h2>
+      <p className="bh-note">실제 이름이나 연락처, 주소는 입력하지 마세요.</p>
       <TextField label="이름">
         <Input name="name" autoComplete="off" placeholder="홍길동" />
       </TextField>

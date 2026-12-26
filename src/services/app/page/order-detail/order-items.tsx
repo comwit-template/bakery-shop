@@ -1,5 +1,5 @@
 "use client";
-import type { OrderView } from "@/lib/commerce";
+import { formatMoney, type OrderView } from "@/lib/commerce";
 import { GiftBoxLine } from "@/services/app/_components/gift-box-line";
 import { useReviews } from "@/services/app/state/reviews";
 import { ReviewForm } from "./review-form";
@@ -48,7 +48,7 @@ export function OrderItems({ order }: { order: OrderView }) {
                 {item.optionLabel !== "기본" && `${item.optionLabel} · `}
                 {item.quantity}개
               </p>
-              <strong>{item.priceLabel}</strong>
+              <strong>{formatMoney(item.unitPrice * item.quantity)}</strong>
             </div>
             <div>{reviewOf(item)}</div>
           </li>

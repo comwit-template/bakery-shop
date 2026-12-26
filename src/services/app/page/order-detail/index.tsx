@@ -27,12 +27,7 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
       </p>
     );
   const facts = [
-    [
-      "받을 날",
-      order.arriveOn
-        ? formatArrival(order.arriveOn)
-        : "준비되는 대로 보내 드려요",
-    ],
+    ["도착일", order.arriveOn ? formatArrival(order.arriveOn) : "미지정"],
     ["배송지", `${order.address.address} ${order.address.detail}`],
     ...(order.shipment
       ? [
@@ -47,14 +42,16 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
       ? [[order.couponName ?? "쿠폰 할인", order.discountLabel]]
       : []),
     ["배송비", order.shippingLabel],
-    ["합계", order.totalLabel],
+    ["주문 합계", order.totalLabel],
   ];
   return (
     <main className="bh-page bh-order">
-      <h1>주문 상세</h1>
+      <h1>{order.status === "sample" ? "저장한 견본 주문" : "주문 상세"}</h1>
       <p className="bh-note">
         {order.displayNumber ?? order.number} · {order.createdLabel} ·{" "}
-        {order.statusLabel} · {order.fulfillmentLabel}
+        {order.status === "sample"
+          ? "실제 주문·결제·배송 없음"
+          : `${order.statusLabel} · ${order.fulfillmentLabel}`}
       </p>
       <OrderItems order={order} />
       <dl>

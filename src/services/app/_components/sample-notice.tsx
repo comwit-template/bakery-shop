@@ -7,8 +7,8 @@ export function SampleNotice({ title }: { title: string }) {
     <main className="shop-auth">
       <h1 className="shop-page-title">{title}</h1>
       <p className="mb-6 text-body text-soft-foreground">
-        견본 상점이라 로그인과 결제가 없어요. 장바구니와 주문은 이 브라우저에만
-        남아요.
+        로그인 없이 이용할 수 있습니다. 견본 주문은 이 브라우저에만 저장하며
+        실제 주문이나 결제는 없습니다.
       </p>
       <Button asChild>
         <Link href="/products">상품 둘러보기</Link>

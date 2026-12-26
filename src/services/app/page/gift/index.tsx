@@ -33,7 +33,7 @@ export default function GiftBuilder() {
   if (choices.isLoading || !choices.data)
     return (
       <main className="bh-builder" aria-busy="true">
-        <h1>선물 상자 담기</h1>
+        <h1>선물 상자 구성하기</h1>
         <div className="bh-builder-box" role="status" aria-label="불러오는 중">
           <div className="bh-stage" data-slots={6}>
             <GiftBox cells={Array(6).fill(null)} />
@@ -44,7 +44,7 @@ export default function GiftBuilder() {
   if (!view)
     return (
       <main className="bh-builder">
-        <h1>선물 상자 담기</h1>
+        <h1>선물 상자 구성하기</h1>
         <p>지금은 고를 수 있는 상자가 없어요.</p>
       </main>
     );
@@ -77,7 +77,7 @@ function Builder({ choices, view }: { choices: GiftView; view: DraftView }) {
     }
     if (!me) return router.push("/login");
     if (await actions.save()) {
-      toast.success("선물 상자를 담았어요.");
+      toast.success("장바구니에 선물 상자를 담았습니다.");
       router.push("/cart");
     }
   }
@@ -91,14 +91,14 @@ function Builder({ choices, view }: { choices: GiftView; view: DraftView }) {
       {left
         ? `${left}칸 더 채워 주세요`
         : !draft.arriveOn
-          ? "카드와 도착일 고르기"
-          : `${formatMoney(view.total)} ${draft.id ? "고치기" : "담기"}`}
+          ? "카드 문구와 도착일 선택"
+          : `${draft.quantity}상자 ${formatMoney(view.total)} ${draft.id ? "변경하기" : "담기"}`}
     </Button>
   );
 
   return (
     <main className="bh-builder" data-mobile={isMobile || undefined}>
-      <h1>선물 상자 담기</h1>
+      <h1>선물 상자 구성하기</h1>
       <div className="bh-builder-box">
         <div className="bh-sizes" role="group" aria-label="상자 크기">
           {choices.boxes.map((box) => (
@@ -106,11 +106,14 @@ function Builder({ choices, view }: { choices: GiftView; view: DraftView }) {
               key={box.skuId}
               variant="plain"
               size="none"
+              aria-label={box.name}
+              aria-description={`상자 가격 ${formatMoney(box.price)}`}
               aria-pressed={box.skuId === view.box.skuId}
               disabled={box.available < 1}
               onClick={() => actions.chooseBox(box.skuId)}
             >
               {box.name}
+              <small>{formatMoney(box.price)}</small>
             </Button>
           ))}
         </div>
@@ -119,11 +122,12 @@ function Builder({ choices, view }: { choices: GiftView; view: DraftView }) {
         </div>
         <p className="bh-tally" aria-live="polite">
           <span>
-            {view.isFull
-              ? "가득 찼어요"
-              : `${view.box.slots}칸 가운데 ${view.filled}칸`}
+            {view.filled}/{view.box.slots}칸 · 과자{" "}
+            {formatMoney(view.unitPrice - view.box.price)}
           </span>
-          <strong>{formatMoney(view.unitPrice)}</strong>
+          <strong>
+            <small>한 상자 합계</small> {formatMoney(view.unitPrice)}
+          </strong>
         </p>
         {!isMobile && action}
         {!isMobile && error && <Alert tone="destructive">{error}</Alert>}
@@ -132,7 +136,7 @@ function Builder({ choices, view }: { choices: GiftView; view: DraftView }) {
         <PiecePicker choices={choices} view={view} quantity={draft.quantity} />
         <div ref={finish} className="bh-finish">
           <section>
-            <h2>카드에 적을 말</h2>
+            <h2>카드 문구 (선택)</h2>
             <CardField
               value={draft.message}
               phrases={choices.settings.phrases}
@@ -141,7 +145,7 @@ function Builder({ choices, view }: { choices: GiftView; view: DraftView }) {
           </section>
           <section ref={arrival}>
             <h2>
-              받을 날
+              도착일
               {draft.arriveOn && <span>{formatArrival(draft.arriveOn)}</span>}
             </h2>
             <ArrivalCalendar
@@ -151,12 +155,12 @@ function Builder({ choices, view }: { choices: GiftView; view: DraftView }) {
               onChange={(arriveOn) => actions.change({ arriveOn })}
             />
             <p className="bh-note">
-              굽고 포장하는 날과 쉬는 날은 고를 수 없어요. 함께 주문하는 상품도
-              같은 날 도착해요.
+              준비 기간과 휴무일을 제외한 날짜입니다. 한 주문에는 도착일을
+              하나만 지정할 수 있습니다.
             </p>
           </section>
           <section className="bh-quantity">
-            <h2>같은 상자를</h2>
+            <h2>상자 수량</h2>
             <QuantityStepper
               label="상자 수량"
               value={draft.quantity}

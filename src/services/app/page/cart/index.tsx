@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CalendarDays, Trash2 } from "lucide-react";
-import { formatArrival, type CartView } from "@/lib/commerce";
+import { formatArrival, formatMoney, type CartView } from "@/lib/commerce";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useCart } from "@/services/app/state/cart";
 import { useGift } from "@/services/app/state/gift";
@@ -75,7 +75,7 @@ function CartItems({ userId }: { userId: string }) {
           <Link href="/products">과자 고르기</Link>
         </Button>
         <Button asChild size="lg" variant="outline">
-          <Link href="/gift">선물 상자 담기</Link>
+          <Link href="/gift">선물 상자 구성하기</Link>
         </Button>
       </Empty>
     );
@@ -108,7 +108,11 @@ function CartItems({ userId }: { userId: string }) {
                     </Link>
                   </h2>
                   {item.optionLabel !== "기본" && <p>{item.optionLabel}</p>}
-                  <strong>{item.priceLabel}</strong>
+                  <strong>
+                    {item.quantity > 1 &&
+                      `${item.priceLabel} × ${item.quantity}개 = `}
+                    {formatMoney(item.unitPrice * item.quantity)}
+                  </strong>
                   {!item.purchasable && (
                     <p className="text-destructive">
                       재고가 모자라요. 수량을 줄이거나 빼 주세요.
@@ -147,11 +151,11 @@ function CartItems({ userId }: { userId: string }) {
       <CartSummary cart={cart}>
         {state.busy || blocked ? (
           <Button size="lg" className="w-full" disabled>
-            주문하기
+            주문서 보기
           </Button>
         ) : (
           <Button asChild size="lg" className="w-full">
-            <Link href="/checkout">주문하기</Link>
+            <Link href="/checkout">주문서 보기</Link>
           </Button>
         )}
       </CartSummary>
@@ -183,7 +187,7 @@ function Boxes({ cart, busy }: { cart: CartView; busy: boolean }) {
                   router.push("/gift");
                 }}
               >
-                다시 고르기
+                구성·수량 변경
               </Button>
               <Button
                 variant="plain"
@@ -218,11 +222,9 @@ function Arrival({ cart, busy }: { cart: CartView; busy: boolean }) {
       >
         <CalendarDays aria-hidden="true" />
         <span>
-          받을 날
+          도착일
           <strong>
-            {cart.arriveOn
-              ? formatArrival(cart.arriveOn)
-              : "준비되는 대로 보내 드려요"}
+            {cart.arriveOn ? formatArrival(cart.arriveOn) : "미지정"}
           </strong>
         </span>
         <em>{open ? "닫기" : cart.arriveOn ? "바꾸기" : "고르기"}</em>

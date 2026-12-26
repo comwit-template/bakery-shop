@@ -18,7 +18,7 @@ export function GiftStrip() {
       <div className="bh-wrap">
         <header>
           <h2>한 칸씩 골라 담아요</h2>
-          <p>상자를 고르면 과자를 채우러 가요.</p>
+          <p>상자 가격에 고른 과자 가격을 더합니다.</p>
         </header>
         <ul>
           {data.boxes.map((box, order) => (

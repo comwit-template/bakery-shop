@@ -35,7 +35,7 @@ export function CartSummary({
           <dd>{cart.shippingFee ? formatMoney(cart.shippingFee) : "무료"}</dd>
         </div>
         <div>
-          <dt>합계</dt>
+          <dt>주문 합계</dt>
           <dd>{formatMoney(cart.total - (coupon?.discount ?? 0))}</dd>
         </div>
       </dl>

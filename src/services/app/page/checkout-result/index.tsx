@@ -31,7 +31,7 @@ function Result() {
     <div className="space-y-6">
       <p className="text-body">
         {params.get("payment") === "failed"
-          ? "결제를 마치지 못했어요. 주문 내역에서 결제 상태를 확인해 주세요."
+          ? "결제를 완료하지 못했습니다. 주문 내역에서 결제 상태를 확인해 주세요."
           : "주문 내역에서 결제 상태를 확인해 주세요."}
       </p>
       <Button asChild>

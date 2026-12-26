@@ -91,7 +91,7 @@ it("moves the store header with the tab group and leaves a single reveal bar on 
   expect(html).toContain('data-behavior="reveal"');
   // 구매 바는 상세 본문의 맨 끝에 있어야 화면 아래에 붙는다.
   expect(html).toMatch(/<div class="shop-buy-bar">.*?<\/div><\/main>/);
-  expect(html).toContain("29,000원 담기");
+  expect(html).toContain("29,000원 수량 선택");
 });
 
 it("keeps desktop navigation and inline purchase options without mobile controls", () => {
