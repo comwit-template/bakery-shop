@@ -6,19 +6,20 @@
 
 | 종류 | 크기 | 쓰는 곳 |
 | --- | --- | --- |
-| `{id}` (cut) | 1000×1000 | 목록과 상세 첫 사진. 흰 물결 접시와 버터색 천을 맞춥니다 |
+| `{id}` (cut) | 1000×1000 | 목록과 상세 첫 사진. 낱개와 파운드는 종이, 식힘망, 나무 작업대 위에서 창빛으로, 상자와 답례품은 버터색 천 위에서 찍습니다 |
 | `{id}-section` | 1200×900 | 단면 |
 | `{id}-touch` | 1200×900 | 식감, 만드는 장면 |
 | `{id}-cell` | 480×480 | 선물 상자 한 칸. 위에서 똑바로 찍고 네 벽이 사진 가장자리에 닿아야 칸이 이어집니다 |
 | `banner-*` | 1800×600 | 홈 배너. 왼쪽 45%는 글자 자리로 비웁니다 |
 | `season-*` | 1000×1250 | 계절 진열 |
 | `pack-*` | 1200×900 | 포장 |
+| `event-*`, `story-*` | 1200×900, 휴대폰(`-m`)은 1000×1250 | 이벤트와 매거진 |
 
 ## 새 사진을 만들 때
 
 - 빈 접시, 빈 칸, 상자 사진을 먼저 만들고 모든 작업에 참고로 붙입니다. 그래야 접시와 천, 칸의 크기와 빛이 같습니다.
 - 칸 사진은 빈 칸 사진을 고치는 방식으로 만듭니다. 벽이 잘리거나 기울면 상자 그림이 어긋납니다.
-- 밝고 깨끗한 흰색을 지키고 갈색이나 회색으로 어두워지면 다시 만듭니다.
+- `real-*`, `event`, `story`는 창 하나에서 들어온 낮은 빛으로 찍고, 과자는 노란색이 아니라 갈색입니다. 새로 만들 때는 이 문장([REAL])을 씁니다.
 - 손가락, 포장에 생긴 글자, 얼굴처럼 보이는 무늬가 없는지 한 장씩 열어 봅니다.
 
 ## 여러 번 쓰는 문장
@@ -27,6 +28,9 @@
 - **[SET]** Same set as the attached reference plate photo: glossy milk-white ceramic plate with a softly scalloped rim, washed linen tablecloth in clear pale butter yellow (#fbe7a2), the same bright light direction.
 - **[HAND]** Only the hands and wrists of a fictional adult are visible, natural skin, short clean nails, five correct fingers per hand.
 - **[PACK]** The packaging: a shallow square rigid gift box covered in matte butter yellow paper (#f6d981), tied once around with a 2.5 cm satin ribbon in soft cornflower blue (#7f9fd4) with a simple flat bow. All packaging is completely blank.
+- **[REAL]** It must look like a frame from an ordinary shoot in a small Seoul bake shop, not a render or an illustration. Full-frame camera, one low morning window from the left, no fill light and no flash. Shadows are long and soft, the brightest crumbs may clip slightly and the dark side stays dark. Neutral white balance, slightly muted colour, fine sensor grain, real lens falloff. Baked goods are BROWN, not yellow: edges and ridges are deep brown, only the centre is a little lighter. Every piece differs in size and colour, with crumbs, small air holes, uneven edges and marks from the tin. Nothing symmetrical, nothing glossy like plastic. No text, no letters, no logo, no label, no watermark, no border.
+- **[HANDS]** Only the hands and forearms of a fictional adult are visible: short nails, ordinary skin with visible knuckles, five correct fingers per hand, plain cotton sleeve or apron.
+- **[BOX]** The box is the same as in the attached photo: shallow square rigid box covered in matte butter yellow paper (#f6d981) with a visible paper seam at the corners, one 2.5 cm soft cornflower blue ribbon (#7f9fd4) tied flat. The ribbon is slightly creased. All packaging is blank.
 
 ## base
 
@@ -223,3 +227,98 @@
 ## brand
 
 - **icon**: Square 1:1 app icon artwork, full bleed, no rounded corners and no border. On a flat butter yellow background (#ffdf87), ONE round thick butter cookie with a softly scalloped edge seen straight from above, centered, filling 74 percent of the frame. Two simple chocolate clock hands lie on the cookie: the short one points to the 4 o'clock position, the long one points straight up to 12. No numbers, no ticks, no text, no logo. Clean photorealistic food look, bright even light, soft contact shadow, readable at very small size.
+
+## real-financier-butter
+
+- **cut**: Square 1:1 catalogue photo, 100mm macro, about 35 degrees above the surface. TWO plain financiers, one leaning on the other, edges dark brown and slightly crisp, tops cracked a little. On a sheet of creased baking parchment over a worn pale wooden worktop with a trace of flour. The pastry sits in the centre and fills about 60 percent of the frame width; keep the lower right corner free of detail because a round button sits there. The first attached photo shows WHICH pastry it is: keep the kind, count, shape and topping, but do not copy its plate, its yellow cloth, its light or its smooth look. [REAL]
+
+## real-madeleine-lemon
+
+- **cut**: Square 1:1 catalogue photo, 100mm macro, about 35 degrees above the surface. THREE lemon madeleines, ridges up with nearly burnt ridge tips, a thin uneven translucent white glaze that has cracked, a little lemon zest. On a dark wire cooling rack with a few glaze drips on the parchment below. The pastry sits in the centre and fills about 60 percent of the frame width; keep the lower right corner free of detail because a round button sits there. The first attached photo shows WHICH pastry it is: keep the kind, count, shape and topping, but do not copy its plate, its yellow cloth, its light or its smooth look. The second attached photo is the look to match: same window, same shadows, same brownness, same distance. [REAL]
+
+## real-canele-vanilla
+
+- **cut**: Square 1:1 catalogue photo, 100mm macro, about 35 degrees above the surface. TWO vanilla caneles, one standing and one lying down, almost black-brown crust, each flute with a different dull shine. On a plain matt white plate without any pattern, on a grey washed linen. The pastry sits in the centre and fills about 60 percent of the frame width; keep the lower right corner free of detail because a round button sits there. The first attached photo shows WHICH pastry it is: keep the kind, count, shape and topping, but do not copy its plate, its yellow cloth, its light or its smooth look. The second attached photo is the look to match: same window, same shadows, same brownness, same distance. [REAL]
+
+## real-cookie-saltbutter
+
+- **cut**: Square 1:1 catalogue photo, 100mm macro, about 35 degrees above the surface. TWO thick round salted butter cookies with a shallow square dent of butter, coarse sea salt, one with a chipped edge. Directly on a pale wooden worktop with crumbs around them. The pastry sits in the centre and fills about 60 percent of the frame width; keep the lower right corner free of detail because a round button sits there. The first attached photo shows WHICH pastry it is: keep the kind, count, shape and topping, but do not copy its plate, its yellow cloth, its light or its smooth look. The second attached photo is the look to match: same window, same shadows, same brownness, same distance. [REAL]
+
+## real-financier-fig
+
+- **cut**: Square 1:1 catalogue photo, 100mm macro, about 35 degrees above the surface. TWO fig financiers, each with one half-moon slice of dried fig baked into the top, the fig edge dark and a little shrivelled. On creased baking parchment on a wire rack. The pastry sits in the centre and fills about 60 percent of the frame width; keep the lower right corner free of detail because a round button sits there. The first attached photo shows WHICH pastry it is: keep the kind, count, shape and topping, but do not copy its plate, its yellow cloth, its light or its smooth look. The second attached photo is the look to match: same window, same shadows, same brownness, same distance. [REAL]
+
+## real-banner
+
+- **box**: Very wide 3:1 landscape photograph. On the right 55 percent: the open box with nine compartments lined with warm white paper, holding financiers, madeleines, caneles and round butter cookies, the lid leaning beside it, seen from about 45 degrees above, close. [BOX] The left 45 percent is an empty smooth matte paper surface in butter yellow (#f7d77c), and the whole ground is that same paper with only a faint natural falloff. Keep the arrangement of the first attached banner; the pastries take their brown colour and texture from the third attached photo. [REAL]
+- **plate**: Very wide 3:1 landscape photograph. On the right 55 percent: a loose pile of financiers and madeleines, some with nearly burnt edges, on a plain matt white plate without any pattern, seen from about 35 degrees above, close, a few crumbs on the table. The left 45 percent is an empty smooth matte paper surface in pale sky blue (#cfdff2), and the whole ground is that same paper with only a faint natural falloff. Keep the arrangement of the second attached banner; the pastries take their brown colour and texture from the third attached photo. [REAL]
+
+## real-season
+
+- **newyear**: Portrait 4:5, 50mm lens. Two stacked closed boxes on a low dark-stained wooden table beside a white paper lattice door in winter morning light, one small branch of early plum blossom in a plain grey jar, a folded coat sleeve just entering the frame at the edge. [BOX] The wood has scratches and the paper door is slightly uneven. [REAL]
+
+## event
+
+- **newyear**: Landscape 4:3, 50mm lens at about one metre. Two people at an apartment entrance in winter: one pair of hands gives the closed box to another pair of hands, wool coat sleeves in charcoal and oatmeal, faces out of frame, shoes and a floor mat softly out of focus below. The box is whole in the frame and sits in the centre. [BOX] [HANDS] [REAL]
+- **winter**: Landscape 4:3, 100mm macro, about 30 degrees above. A dark grey matt plate with two black sesame caneles with uneven grey glaze, one roasted-tea canele with a dull beige glaze, one madeleine half dipped in dark chocolate and one slice of chestnut pound cake; one canele is cut open and shows a grey custardy inside. A cup of dark roasted tea with a little steam behind, dark walnut table. [REAL]
+- **winter-m**: Portrait 4:5 version of the previous image: the same plate, pastries, table, tea and light, reframed taller with the plate in the lower two thirds and the tea cup above. [REAL]
+
+## story
+
+- **butter**: Landscape 4:3, 50mm lens, looking down at about 60 degrees. A small light steel saucepan with butter that has just browned: foam pushed to one side, clear amber liquid, brown specks on the bottom, one hand holding the handle with a folded cloth, the other stirring with a small whisk. A used gas ring with ordinary scratches. [HANDS] [REAL]
+
+## real-madeleine-honey
+
+- **cut**: Square 1:1 catalogue photo, 100mm macro, about 35 degrees above the surface. THREE plain honey madeleines, ridges up with dark brown ridge tips, a thin dull honey sheen on some ridges only. On creased baking parchment over a worn pale wooden worktop. The pastry sits in the centre and fills about 60 percent of the frame width; keep the lower right corner free of detail because a round button sits there. The first attached photo shows WHICH pastry it is: keep the kind, count, shape and topping, but do not copy its plate, its yellow cloth, its light or its smooth look. The second attached photo is the look to match: same window, same shadows, same brownness, same distance. [REAL]
+
+## real-cookie-choco
+
+- **cut**: Square 1:1 catalogue photo, 100mm macro, about 35 degrees above the surface. TWO thick dark chocolate cookies leaning on each other, deeply cracked matt tops, irregular dark chocolate chunks, a few melted and set again. Directly on a pale wooden worktop with dark crumbs around them. The pastry sits in the centre and fills about 60 percent of the frame width; keep the lower right corner free of detail because a round button sits there. The first attached photo shows WHICH pastry it is: keep the kind, count, shape and topping, but do not copy its plate, its yellow cloth, its light or its smooth look. The second attached photo is the look to match: same window, same shadows, same brownness, same distance. [REAL]
+
+## real-financier-corn
+
+- **cut**: Square 1:1 catalogue photo, 100mm macro, about 35 degrees above the surface. TWO corn financiers side by side, brown edges, a few whole sweetcorn kernels baked into the top, some kernels slightly scorched and shrivelled. On creased baking parchment on a dark wire cooling rack. The pastry sits in the centre and fills about 60 percent of the frame width; keep the lower right corner free of detail because a round button sits there. The first attached photo shows WHICH pastry it is: keep the kind, count, shape and topping, but do not copy its plate, its yellow cloth, its light or its smooth look. The second attached photo is the look to match: same window, same shadows, same brownness, same distance. [REAL]
+
+## real-canele-sesame
+
+- **cut**: Square 1:1 catalogue photo, 100mm macro, about 35 degrees above the surface. TWO black sesame caneles standing, almost black-brown caramelised crust that is thin and mostly smooth with only a few small holes, a small pool of matt grey black-sesame glaze only in the hollow on top. On a plain matt white plate without any pattern, on a grey washed linen. The pastry sits in the centre and fills about 60 percent of the frame width; keep the pastry itself out of the lower right corner. Everything else stays physically complete and sharp there: a plate shows its whole rim, a rack, a cloth or a sheet of paper continues with crisp lines until the frame edge. Nothing fades, dissolves or blurs into haze. The first attached photo shows WHICH pastry it is: keep the kind, count, shape and topping, but do not copy its plate, its yellow cloth, its light or its smooth look. The second attached photo is the look to match: same window, same shadows, same brownness, same distance. [REAL]
+
+## real-madeleine-yuja
+
+- **cut**: Square 1:1 catalogue photo, 100mm macro, about 35 degrees above the surface. THREE yuja (Korean citron) madeleines, ridges up with dark brown ridge tips, a thin dull glaze and two or three thin strips of candied yuja peel on each. On a dark wire cooling rack that is larger than the frame, over baking parchment with a few sticky drips. The pastry sits in the centre and fills about 60 percent of the frame width; keep the pastry itself out of the lower right corner. Everything else stays physically complete and sharp there: a plate shows its whole rim, a rack, a cloth or a sheet of paper continues with crisp lines until the frame edge. Nothing fades, dissolves or blurs into haze. The first attached photo shows WHICH pastry it is: keep the kind, count, shape and topping, but do not copy its plate, its yellow cloth, its light or its smooth look. The second attached photo is the look to match: same window, same shadows, same brownness, same distance. [REAL]
+
+## real-financier-caramel
+
+- **cut**: Square 1:1 catalogue photo, 100mm macro, about 35 degrees above the surface. TWO caramel financiers side by side, brown edges, one uneven line of amber salted caramel along the middle of each with a few salt crystals. On creased baking parchment over a worn pale wooden worktop, one small caramel drip. The pastry sits in the centre and fills about 60 percent of the frame width; keep the pastry itself out of the lower right corner. Everything else stays physically complete and sharp there: a plate shows its whole rim, a rack, a cloth or a sheet of paper continues with crisp lines until the frame edge. Nothing fades, dissolves or blurs into haze. The first attached photo shows WHICH pastry it is: keep the kind, count, shape and topping, but do not copy its plate, its yellow cloth, its light or its smooth look. The second attached photo is the look to match: same window, same shadows, same brownness, same distance. [REAL]
+
+## real-financier-earlgrey
+
+- **cut**: Square 1:1 catalogue photo, 100mm macro, about 35 degrees above the surface. TWO earl grey financiers side by side, brown edges, fine dark tea specks through the crumb, a very thin dull glaze. On creased baking parchment over a worn pale wooden worktop with a pinch of loose black tea leaves. The pastry sits in the centre and fills about 60 percent of the frame width; keep the pastry itself out of the lower right corner. Everything else stays physically complete and sharp there: a plate shows its whole rim, a rack, a cloth or a sheet of paper continues with crisp lines until the frame edge. Nothing fades, dissolves or blurs into haze. The first attached photo shows WHICH pastry it is: keep the kind, count, shape and topping, but do not copy its plate, its yellow cloth, its light or its smooth look. The second attached photo is the look to match: same window, same shadows, same brownness, same distance. [REAL]
+
+## real-madeleine-choco
+
+- **cut**: Square 1:1 catalogue photo, 100mm macro, about 35 degrees above the surface. THREE madeleines, ridges up with dark brown ridge tips, the narrow half of each dipped in dark chocolate that has set matt with an uneven edge. On a dark wire cooling rack that is larger than the frame, over baking parchment with two small chocolate drips. The pastry sits in the centre and fills about 60 percent of the frame width; keep the pastry itself out of the lower right corner. Everything else stays physically complete and sharp there: a plate shows its whole rim, a rack, a cloth or a sheet of paper continues with crisp lines until the frame edge. Nothing fades, dissolves or blurs into haze. The first attached photo shows WHICH pastry it is: keep the kind, count, shape and topping, but do not copy its plate, its yellow cloth, its light or its smooth look. The second attached photo is the look to match: same window, same shadows, same brownness, same distance. [REAL]
+
+## real-canele-hojicha
+
+- **cut**: Square 1:1 catalogue photo, 100mm macro, about 35 degrees above the surface. TWO roasted green tea caneles standing, almost black-brown crust, a dull beige-brown hojicha glaze over the top running a little into the flutes. On a plain matt white plate without any pattern, on a grey washed linen. The pastry sits in the centre and fills about 60 percent of the frame width; keep the pastry itself out of the lower right corner. Everything else stays physically complete and sharp there: a plate shows its whole rim, a rack, a cloth or a sheet of paper continues with crisp lines until the frame edge. Nothing fades, dissolves or blurs into haze. The first attached photo shows WHICH pastry it is: keep the kind, count, shape and topping, but do not copy its plate, its yellow cloth, its light or its smooth look. The second attached photo is the look to match: same window, same shadows, same brownness, same distance. [REAL]
+
+## real-cookie-walnut
+
+- **cut**: Square 1:1 catalogue photo, 100mm macro, about 35 degrees above the surface. TWO thick walnut cookies leaning on each other, craggy brown tops with darker edges, rough walnut pieces baked in. Directly on a pale wooden worktop with crumbs and one broken walnut piece. The pastry sits in the centre and fills about 60 percent of the frame width; keep the pastry itself out of the lower right corner. Everything else stays physically complete and sharp there: a plate shows its whole rim, a rack, a cloth or a sheet of paper continues with crisp lines until the frame edge. Nothing fades, dissolves or blurs into haze. The first attached photo shows WHICH pastry it is: keep the kind, count, shape and topping, but do not copy its plate, its yellow cloth, its light or its smooth look. The second attached photo is the look to match: same window, same shadows, same brownness, same distance. [REAL]
+
+## real-cookie-sable
+
+- **cut**: Square 1:1 catalogue photo, 100mm macro, about 35 degrees above the surface. THREE round vanilla sable cookies overlapping, flat pale brown tops with tiny vanilla specks, brown sugared edges, one edge slightly chipped. On creased baking parchment over a worn pale wooden worktop. The pastry sits in the centre and fills about 60 percent of the frame width; keep the pastry itself out of the lower right corner. Everything else stays physically complete and sharp there: a plate shows its whole rim, a rack, a cloth or a sheet of paper continues with crisp lines until the frame edge. Nothing fades, dissolves or blurs into haze. The first attached photo shows WHICH pastry it is: keep the kind, count, shape and topping, but do not copy its plate, its yellow cloth, its light or its smooth look. The second attached photo is the look to match: same window, same shadows, same brownness, same distance. [REAL]
+
+## real-pound-lemon
+
+- **cut**: Square 1:1 catalogue photo, 100mm macro, about 35 degrees above the surface. ONE small lemon pound cake loaf, deep brown crust, cracked top under a thin uneven white glaze that drips down the sides, with ONE slice cut and lying in front. On creased baking parchment over a worn pale wooden worktop with crumbs. The pastry sits in the centre and fills about 60 percent of the frame width; keep the pastry itself out of the lower right corner. Everything else stays physically complete and sharp there: a plate shows its whole rim, a rack, a cloth or a sheet of paper continues with crisp lines until the frame edge. Nothing fades, dissolves or blurs into haze. The first attached photo shows WHICH pastry it is: keep the kind, count, shape and topping, but do not copy its plate, its yellow cloth, its light or its smooth look. The second attached photo is the look to match: same window, same shadows, same brownness, same distance. [REAL]
+
+## real-pound-chestnut
+
+- **cut**: Square 1:1 catalogue photo, 100mm macro, about 35 degrees above the surface. ONE small chestnut pound cake loaf, deep brown crust, three whole candied chestnuts on top, with ONE slice cut and lying in front showing chestnut pieces. On creased baking parchment over a worn pale wooden worktop with crumbs. The pastry sits in the centre and fills about 60 percent of the frame width; keep the pastry itself out of the lower right corner. Everything else stays physically complete and sharp there: a plate shows its whole rim, a rack, a cloth or a sheet of paper continues with crisp lines until the frame edge. Nothing fades, dissolves or blurs into haze. The first attached photo shows WHICH pastry it is: keep the kind, count, shape and topping, but do not copy its plate, its yellow cloth, its light or its smooth look. The second attached photo is the look to match: same window, same shadows, same brownness, same distance. [REAL]
+
+## real-pound-marble
+
+- **cut**: Square 1:1 catalogue photo, 100mm macro, about 35 degrees above the surface. ONE small marble pound cake loaf, half covered in matt dark chocolate, the cut face showing an irregular chocolate and vanilla swirl, with ONE slice cut and lying in front. On creased baking parchment over a worn pale wooden worktop with crumbs. The pastry sits in the centre and fills about 60 percent of the frame width; keep the pastry itself out of the lower right corner. Everything else stays physically complete and sharp there: a plate shows its whole rim, a rack, a cloth or a sheet of paper continues with crisp lines until the frame edge. Nothing fades, dissolves or blurs into haze. The first attached photo shows WHICH pastry it is: keep the kind, count, shape and topping, but do not copy its plate, its yellow cloth, its light or its smooth look. The second attached photo is the look to match: same window, same shadows, same brownness, same distance. [REAL]

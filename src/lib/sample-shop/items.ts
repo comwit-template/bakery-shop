@@ -732,14 +732,14 @@ export const banners: {
 }[] = [
   {
     image: "banner-1.webp",
-    color: "#f7d77c",
+    color: "#efcd89",
     title: "한 칸씩 골라 담는 선물 상자",
     text: "4구, 6구, 9구에 좋아하는 맛만 채워요.",
     path: "/gift",
   },
   {
     image: "banner-2.webp",
-    color: "#cfdff2",
+    color: "#ccdbed",
     title: "버터 향이 번지는 오후 네 시",
     text: "태운 버터로 굽는 휘낭시에",
     category: "financier",
